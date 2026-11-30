@@ -23,9 +23,11 @@ import ai.opencode.server.model.OpenCodeModelRef
 import ai.opencode.server.model.OpenCodeProject
 import ai.opencode.server.model.OpenCodeProjectIcon
 import ai.opencode.server.model.OpenCodeShell
+import ai.opencode.server.model.OpenCodeToolBounds
 import ai.opencode.server.model.OpenCodeTranscriptFile
 import ai.opencode.server.model.PastedText
 import ai.opencode.server.model.ProjectMark
+import ai.opencode.server.model.bounded
 import ai.opencode.server.model.instantFromMillis
 import ai.opencode.server.model.trimmedWhitespace
 import kotlinx.serialization.KSerializer
@@ -532,7 +534,7 @@ internal data class ContentPartPayload(
             val c = element.obj()
             val type = c.req("type") { it.str() }
             return when (type) {
-                "text" -> ContentPartPayload(type, text = c.opt("text") { it.str() })
+                "text", "reasoning" -> ContentPartPayload(type, text = c.opt("text") { it.str()?.bounded(OpenCodeToolBounds.TEXT_LIMIT) })
                 "tool" -> ContentPartPayload(
                     type,
                     id = c.opt("id") { it.str() },
@@ -540,7 +542,6 @@ internal data class ContentPartPayload(
                     state = c.opt("state", ToolStatePayload::decode),
                     time = c.opt("time") { WireJson.decodeFromJsonElement(PartTime.serializer(), it) },
                 )
-                // Skip `"reasoning"` text and encrypted state payloads.
                 else -> ContentPartPayload(type)
             }
         }

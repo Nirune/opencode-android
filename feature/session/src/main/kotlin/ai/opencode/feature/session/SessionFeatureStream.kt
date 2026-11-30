@@ -186,6 +186,8 @@ internal fun SessionFeature.Companion.messageID(item: OpenCodeTranscriptItem): S
             item.call.messageID ?: item.id.indexOf("-tool-").takeIf { it >= 0 }?.let { item.id.substring(0, it) } ?: item.id
         is OpenCodeTranscriptItem.AssistantMarkdown ->
             item.id.lastIndexOf("-text-").takeIf { it >= 0 }?.let { item.id.substring(0, it) } ?: item.id
+        is OpenCodeTranscriptItem.Reasoning ->
+            item.id.lastIndexOf("-reasoning-").takeIf { it >= 0 }?.let { item.id.substring(0, it) } ?: item.id
         // An assistant message's error carries its ID with `-error`; an idle message's is its own.
         is OpenCodeTranscriptItem.RunError -> if (item.error.beforeReply) item.id else item.id.dropLast("-error".length)
         is OpenCodeTranscriptItem.RunRetry -> item.id.dropLast("-retry".length)
@@ -297,6 +299,7 @@ private fun SessionFeature.eventStreamConnected(
     s = retune.state.copy(
         streamSupportsProjection = false,
         liveText = emptyMap(),
+        liveReasoning = emptyMap(),
         lastProjectedMessageID = null,
         shells = retune.state.shells.map { if (it.isListed) it else it.copy(isListed = true) },
     )
@@ -337,15 +340,12 @@ private fun SessionFeature.contentBatch(
     )
     val retune = retunePendingWork(s)
     s = retune.state
-    // Streaming text survives a refresh through `liveText`; replaying its deltas afterwards would
-    // append them a second time. Reasoning events project no transcript items and need not be
-    // buffered either.
+    // Streaming text and reasoning survive a refresh through their accumulators; replaying their
+    // deltas afterwards would append them a second time.
     s.refresh?.let { refresh ->
         var raced = refresh.racedEvents + events.filter {
             it !is OpenCodeLiveContentEvent.TextDelta &&
-                it !is OpenCodeLiveContentEvent.ReasoningStarted &&
-                it !is OpenCodeLiveContentEvent.ReasoningDelta &&
-                it !is OpenCodeLiveContentEvent.ReasoningEnded
+                it !is OpenCodeLiveContentEvent.ReasoningDelta
         }
         if (raced.size > 512) raced = raced.drop(raced.size - 512)
         s = s.copy(refresh = refresh.copy(racedEvents = raced))
@@ -823,6 +823,7 @@ internal fun Throwable.asClientError(): ai.opencode.server.OpenCodeClientError =
 internal class LiveProjection(state: SessionFeature.State) {
     val items: MutableList<OpenCodeTranscriptItem> = ArrayList(state.items)
     val liveText: MutableMap<String, String> = LinkedHashMap(state.liveText)
+    val liveReasoning: MutableMap<String, String> = LinkedHashMap(state.liveReasoning)
     private val shellToolStatuses = HashMap(state.shellToolStatuses)
     private val subagentToolSessionIDs = HashSet(state.subagentToolSessionIDs)
     private var shellsChanged = false
@@ -845,6 +846,7 @@ internal class LiveProjection(state: SessionFeature.State) {
         var next = state
         if (itemsChanged) next = next.copy(items = items.toList())
         if (liveText != state.liveText) next = next.copy(liveText = liveText.toMap())
+        if (liveReasoning != state.liveReasoning) next = next.copy(liveReasoning = liveReasoning.toMap())
         if (shellsChanged) next = next.copy(shellToolStatuses = shellToolStatuses.toMap())
         if (subagentsChanged) next = next.copy(subagentToolSessionIDs = subagentToolSessionIDs.toSet())
         return next
@@ -927,9 +929,31 @@ private fun SessionFeature.applyLiveEvent(event: OpenCodeLiveContentEvent, proje
                     metadata = event.metadata,
                 )
             }
-        is OpenCodeLiveContentEvent.StepStarted, is OpenCodeLiveContentEvent.StepStreamed, is OpenCodeLiveContentEvent.StepEnded,
-        is OpenCodeLiveContentEvent.ReasoningStarted, is OpenCodeLiveContentEvent.ReasoningDelta, is OpenCodeLiveContentEvent.ReasoningEnded,
-        -> null
+        is OpenCodeLiveContentEvent.ReasoningStarted -> null
+        is OpenCodeLiveContentEvent.ReasoningDelta -> {
+            val id = "${event.messageID}-reasoning-${event.ordinal}"
+            if (event.delta.isEmpty() && event.accumulatedText == null) return null
+            val accumulated = projection.liveReasoning[id]
+            val text = when {
+                event.accumulatedText != null -> event.accumulatedText
+                accumulated != null -> accumulated + event.delta
+                projection.items.none { it.id == id } -> event.delta
+                else -> null
+            }
+            if (text == null) {
+                null
+            } else {
+                projection.liveReasoning[id] = text
+                projection.upsertText(upsertLiveReasoningChange(id, text, streaming = true, items = projection.items), id)
+            }
+        }
+        is OpenCodeLiveContentEvent.ReasoningEnded -> {
+            val id = "${event.messageID}-reasoning-${event.ordinal}"
+            val insertedID = projection.upsertText(upsertLiveReasoningChange(id, event.text, items = projection.items), id)
+            projection.liveReasoning.remove(id)
+            insertedID
+        }
+        is OpenCodeLiveContentEvent.StepStarted, is OpenCodeLiveContentEvent.StepStreamed, is OpenCodeLiveContentEvent.StepEnded -> null
     }
 
 /** Marks [items][LiveProjection.items] changed for [change]; the ID when it inserted the row. */
@@ -964,6 +988,32 @@ internal fun SessionFeature.upsertLiveTextChange(
     if (shown.isBlank()) return LiveUpsert.Unchanged
     val index = items.indexOfLast { it.id == id }
     val item = OpenCodeTranscriptItem.AssistantMarkdown(id = id, text = shown, inProgress = streaming)
+    if (index >= 0) {
+        if (items[index] == item) return LiveUpsert.Unchanged
+        items[index] = item
+        return LiveUpsert.Replaced
+    }
+    items.add(liveInsertionIndex(SessionFeature.messageID(item), items), item)
+    return LiveUpsert.Inserted
+}
+
+/** Reapplies a streamed reasoning part after a refresh, without adding it to reply text. */
+internal fun SessionFeature.upsertLiveReasoning(
+    id: String,
+    text: String,
+    streaming: Boolean = false,
+    items: MutableList<OpenCodeTranscriptItem>,
+): Boolean = upsertLiveReasoningChange(id, text, streaming, items) != LiveUpsert.Unchanged
+
+internal fun SessionFeature.upsertLiveReasoningChange(
+    id: String,
+    text: String,
+    streaming: Boolean = false,
+    items: MutableList<OpenCodeTranscriptItem>,
+): LiveUpsert {
+    if (text.isBlank()) return LiveUpsert.Unchanged
+    val index = items.indexOfLast { it.id == id }
+    val item = OpenCodeTranscriptItem.Reasoning(id = id, text = text, inProgress = streaming)
     if (index >= 0) {
         if (items[index] == item) return LiveUpsert.Unchanged
         items[index] = item

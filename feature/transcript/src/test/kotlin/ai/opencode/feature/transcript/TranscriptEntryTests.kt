@@ -60,6 +60,21 @@ class TranscriptEntryTests {
     }
 
     @Test
+    fun reasoningRowsStayOutOfCopyAndFollowTheShowToggle() {
+        val items = listOf(
+            OpenCodeTranscriptItem.Reasoning("msg-r-0", "First thought"),
+            OpenCodeTranscriptItem.AssistantMarkdown("msg-t-0", "The answer"),
+        )
+        val entries = TranscriptEntry.build(items)
+        assertEquals(listOf("msg-r-0", "msg-t-0", "reply-end-msg-t-0"), entries.map { it.id })
+        assertEquals(listOf("The answer"), entries.filterIsInstance<TranscriptEntry.ReplyEnd>().single().texts)
+        assertEquals(
+            listOf("msg-t-0", "reply-end-msg-t-0"),
+            TranscriptEntry.build(items, showReasoning = false).map { it.id },
+        )
+    }
+
+    @Test
     fun questionToolBreaksToolRuns() {
         val entries = TranscriptEntry.build(listOf(tool("one"), question("question"), tool("two")))
 

@@ -230,8 +230,15 @@ internal fun transcriptItems(message: MessagePayload): List<OpenCodeTranscriptIt
 
     "assistant" -> {
         var textOrdinal = 0
+        var reasoningOrdinal = 0
         val parts = (message.content ?: emptyList()).mapNotNull<ContentPartPayload, OpenCodeTranscriptItem> { part ->
             when (part.type) {
+                "reasoning" -> {
+                    val partID = "${message.id}-reasoning-$reasoningOrdinal"
+                    reasoningOrdinal += 1
+                    val text = part.text?.trimmedWhitespace()?.nonEmpty ?: return@mapNotNull null
+                    OpenCodeTranscriptItem.Reasoning(partID, text)
+                }
                 "text" -> {
                     val partID = "${message.id}-text-$textOrdinal"
                     textOrdinal += 1

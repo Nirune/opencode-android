@@ -2,6 +2,9 @@ package ai.opencode.server
 
 import ai.opencode.core.dependencies.TestClock
 import ai.opencode.core.testing.TestIsolationRule
+import ai.opencode.server.OpenCodeLiveContentEvent.ReasoningDelta
+import ai.opencode.server.OpenCodeLiveContentEvent.ReasoningEnded
+import ai.opencode.server.OpenCodeLiveContentEvent.ReasoningStarted
 import ai.opencode.server.OpenCodeLiveContentEvent.TextDelta
 import ai.opencode.server.OpenCodeLiveContentEvent.TextEnded
 import ai.opencode.server.OpenCodeLiveContentEvent.TextStarted
@@ -36,6 +39,22 @@ class EventBatcherTests {
             batcher.receive(OpenCodeServerEvent.ContentBatch(session, events.toList()))
             batcher.flush()
         }
+    }
+
+    @Test fun reasoningDeltasAccumulateAndEndCanUseThePrefix() = runTest {
+        val s = Stream(backgroundScope)
+        s.focused += "open"
+        s.batch("open", ReasoningStarted("m", 0), ReasoningDelta("m", 0, "Why"))
+        s.batch("open", ReasoningDelta("m", 0, " not"), ReasoningEnded("m", 0, ""))
+        assertEquals(
+            listOf(
+                ReasoningStarted("m", 0),
+                ReasoningDelta("m", 0, "Why", "Why"),
+                ReasoningDelta("m", 0, " not", "Why not"),
+                ReasoningEnded("m", 0, "Why not"),
+            ),
+            s.output,
+        )
     }
 
     @Test fun oldestFocusedPartKeepsStreamingWith32OtherUnfinishedParts() = runTest {

@@ -50,6 +50,9 @@ object SharedKeys {
     /** Raise to Talk: raising the phone to your ear on a session starts an earpiece call. Off by default. */
     val raiseToTalk = SharedKey.appStorage("raise-to-talk", false)
 
+    /** Whether the transcript shows a folded Thinking row with the model's reasoning. On by default. */
+    val showReasoning = SharedKey.appStorage("show-reasoning", true)
+
     /** Settings › Sessions › Agent Selection: the composer shows the agent and sends with the one picked. On by default. */
     val agentSelection = SharedKey.appStorage("agent-selection", true)
 

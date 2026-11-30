@@ -11,6 +11,8 @@ import ai.opencode.core.motion.MotionRollDirection
 import ai.opencode.core.motion.MotionTransition
 import ai.opencode.core.motion.rememberReduceMotion
 import ai.opencode.core.motion.transitionBlurEffect
+import ai.opencode.core.sharing.SharedKeys
+import ai.opencode.core.sharing.shared
 import ai.opencode.core.store.StoreOf
 import ai.opencode.core.store.observe
 import ai.opencode.core.ui.OpenCodeIcon
@@ -171,6 +173,7 @@ fun SessionTranscriptView(
     val host = LocalSessionComposerHost.current
     val presenter = LocalMediaPresenter.current
     val reducedMotion = rememberReduceMotion()
+    val showReasoning by remember { shared(SharedKeys.showReasoning).flow }.collectAsState()
     val hour24 = remember(context) { DateFormat.is24HourFormat(context) }
     val cache = remember { SessionTranscriptView.ProjectionCache() }
 
@@ -182,10 +185,11 @@ fun SessionTranscriptView(
         scrollEdgeBridge = scrollEdgeBridge,
         hour24 = hour24,
         holdsWorking = holdsWorking,
+        showReasoning = showReasoning,
     )
-    val projection by remember(store, hour24, holdsWorking) {
+    val projection by remember(store, hour24, holdsWorking, showReasoning) {
         store.states.map(::project).distinctUntilChanged()
-    }.collectAsState(remember(store, hour24, holdsWorking) { project(store.state) })
+    }.collectAsState(remember(store, hour24, holdsWorking, showReasoning) { project(store.state) })
     val latestProjection by rememberUpdatedState(projection)
     val showsMoveToBackground by store.observe { it.showsMoveToBackground }
 
@@ -312,6 +316,7 @@ object SessionTranscriptView {
             val showsWorking: Boolean,
             val failedFinale: Boolean,
             val models: List<OpenCodeModel>,
+            val showReasoning: Boolean,
         )
 
         private data class StampInputs(
@@ -389,6 +394,7 @@ object SessionTranscriptView {
             zone: ZoneId = ZoneId.systemDefault(),
             locale: Locale = appFormattingLocale(),
             hour24: Boolean? = null,
+            showReasoning: Boolean = true,
         ): Pair<List<TranscriptEntry>, NewMessagesPlacement?> {
             val clock = stampClock(allItems, now)
             val prevStructural = structuralInputs
@@ -400,6 +406,7 @@ object SessionTranscriptView {
                 prevStructural.showsWorking == showsWorking &&
                 prevStructural.failedFinale == failedFinale &&
                 prevStructural.models == models &&
+                prevStructural.showReasoning == showReasoning &&
                 prevStamp.sentNow == sentNow &&
                 prevStamp.clock == clock &&
                 prevStamp.zoneID == zone.id &&
@@ -439,7 +446,7 @@ object SessionTranscriptView {
                     return entries to newMessages
                 }
             }
-            val structural = StructuralInputs(visibleItems, allItems, showsWorking, failedFinale, models)
+            val structural = StructuralInputs(visibleItems, allItems, showsWorking, failedFinale, models, showReasoning)
             if (structural != structuralInputs) {
                 structuralInputs = structural
                 // While the Working line plays Failed, it is the failure: the run's error line
@@ -450,6 +457,7 @@ object SessionTranscriptView {
                     isRunning = showsWorking,
                     models = models,
                     sessionStartModels = TranscriptEntry.sessionStartModelIDs(allItems),
+                    showReasoning = showReasoning,
                 )
                 structuralGeneration += 1
             }
@@ -495,6 +503,7 @@ object SessionTranscriptView {
         now: Double = AgentActivityClock.now(),
         hour24: Boolean? = null,
         holdsWorking: Boolean = false,
+        showReasoning: Boolean = true,
     ): Projection {
         val visibleItems = cache.resolveVisibleItems(
             items = state.items,
@@ -518,6 +527,7 @@ object SessionTranscriptView {
             sentNow = sentNow,
             mark = state.newMessages,
             hour24 = hour24,
+            showReasoning = showReasoning,
         )
         val queuedRows = if (state.queuedInputs.isEmpty()) emptyList() else state.queuedInputRows
         val actionableErrorID = state.actionableRunErrorID

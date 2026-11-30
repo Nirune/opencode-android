@@ -200,6 +200,7 @@ sealed interface TranscriptEntry {
             isRunning: Boolean = false,
             models: List<OpenCodeModel> = emptyList(),
             sessionStartModels: Set<String>? = null,
+            showReasoning: Boolean = true,
         ): List<TranscriptEntry> {
             val startModels = sessionStartModels ?: sessionStartModelIDs(items)
             val entries = mutableListOf<TranscriptEntry>()
@@ -266,6 +267,12 @@ sealed interface TranscriptEntry {
                         // Text that parses to none adds nothing.
                         if (item.text.isNotBlank()) reply += item.text
                         replyID = item.id
+                    }
+                    is OpenCodeTranscriptItem.Reasoning -> {
+                        if (showReasoning) {
+                            flush()
+                            entries += Single(item)
+                        }
                     }
                     is OpenCodeTranscriptItem.Compaction, is OpenCodeTranscriptItem.Info, is OpenCodeTranscriptItem.Undone -> {
                         flush()

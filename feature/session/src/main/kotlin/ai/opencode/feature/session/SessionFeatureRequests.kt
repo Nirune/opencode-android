@@ -76,7 +76,7 @@ internal fun SessionFeature.reduceRequests(state: State, action: Action): Reduce
                     .withRequestFailureAwaitingReconnect(true).copy(pendingWorkPollSeconds = null)
                 // This read may predate the gap (including a local buffer overflow). Do not let
                 // reconnect join it or replay its pre-gap deltas over REST.
-                next = next.copy(liveText = emptyMap())
+                next = next.copy(liveText = emptyMap(), liveReasoning = emptyMap())
                 val abandon = abandonRefresh(next)
                 // Nothing here asks a server that isn't answering: retrying reads into a dead route
                 // can stall a VPN tunnel. Home's connection loop finds it again, and the reconnect

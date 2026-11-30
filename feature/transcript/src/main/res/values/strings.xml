@@ -59,6 +59,9 @@
     <string name="transcript_undone_undo">Undo</string>
 
     <!-- Tool rows -->
+    <string name="transcript_thinking">Thinking</string>
+    <string name="transcript_thinking_show_click_label">Show the model’s reasoning</string>
+    <string name="transcript_thinking_hide_click_label">Hide the model’s reasoning</string>
     <string name="transcript_tool_failed">Failed</string>
     <string name="transcript_tool_running">Running</string>
     <string name="transcript_tool_completed">Completed</string>

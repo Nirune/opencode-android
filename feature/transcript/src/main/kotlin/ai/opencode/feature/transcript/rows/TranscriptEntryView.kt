@@ -117,6 +117,8 @@ private fun ItemView(entry: TranscriptEntry, item: OpenCodeTranscriptItem, rowID
 
         is OpenCodeTranscriptItem.Tool -> ToolView(entry, item.id, item.call, props.subagents)
 
+        is OpenCodeTranscriptItem.Reasoning -> ReasoningRow(entry, item, rowID)
+
         is OpenCodeTranscriptItem.Compaction ->
             CompactionView(entry, item.id, item.info ?: OpenCodeCompaction(OpenCodeCompaction.Status.Completed))
 

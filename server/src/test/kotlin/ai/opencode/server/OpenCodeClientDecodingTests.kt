@@ -927,7 +927,8 @@ class OpenCodeClientDecodingTests {
             """.trimIndent(),
         )
 
-        assertEquals(4, items.size)
+        assertEquals(5, items.size)
+        assertEquals("Thinking", items.filterIsInstance<OpenCodeTranscriptItem.Reasoning>().single().text)
         val calls = toolCalls(items)
         val shell = calls.firstOrNull { it.callID == "sh_1" }
         val failedShell = calls.firstOrNull { it.callID == "sh_2" }

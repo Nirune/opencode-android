@@ -377,6 +377,12 @@ internal fun SessionFeature.applyAuthoritative(
         for ((id, text) in s.liveText) if (upsertLiveText(id, text, streaming = true, items = rows)) changed = true
         if (changed) s = s.copy(items = rows)
     }
+    if (s.liveReasoning.isNotEmpty()) {
+        val rows = ArrayList(s.items)
+        var changed = false
+        for ((id, text) in s.liveReasoning) if (upsertLiveReasoning(id, text, streaming = true, items = rows)) changed = true
+        if (changed) s = s.copy(items = rows)
+    }
     return s
 }
 
@@ -554,6 +560,12 @@ internal fun SessionFeature.applyAuthoritativeMessage(
         val rows = ArrayList(s.items)
         var changed = false
         for ((id, text) in s.liveText) if (id.startsWith(prefix) && upsertLiveText(id, text, streaming = true, items = rows)) changed = true
+        if (changed) s = s.copy(items = rows)
+    }
+    if (s.liveReasoning.keys.any { it.startsWith(prefix) }) {
+        val rows = ArrayList(s.items)
+        var changed = false
+        for ((id, text) in s.liveReasoning) if (id.startsWith(prefix) && upsertLiveReasoning(id, text, streaming = true, items = rows)) changed = true
         if (changed) s = s.copy(items = rows)
     }
     return s.retainRenderedWindowStart(previousFirstID).pinBrowsingWindowIfNeeded()

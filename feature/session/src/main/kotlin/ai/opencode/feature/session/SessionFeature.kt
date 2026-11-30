@@ -175,6 +175,8 @@ class SessionFeature : Reducer<SessionFeature.State, SessionFeature.Action> {
         val streamSupportsProjection: Boolean = false,
         /** Raw live text, retained separately from rendered markdown so batches append exactly once. */
         val liveText: Map<String, String> = emptyMap(),
+        /** Raw live reasoning, accumulated independently of [liveText]. */
+        val liveReasoning: Map<String, String> = emptyMap(),
         val projectedMessageIDs: Set<String> = emptySet(),
         val lastProjectedMessageID: String? = null,
         val resync: ResyncState? = null,

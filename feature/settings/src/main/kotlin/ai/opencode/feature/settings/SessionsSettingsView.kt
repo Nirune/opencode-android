@@ -18,16 +18,25 @@ import androidx.compose.ui.res.stringResource
 @Composable
 fun SessionsSettingsView(store: SettingsStore) {
     val returnKeySends by remember { shared(SharedKeys.returnKeySends).flow }.collectAsState()
+    val showReasoning by remember { shared(SharedKeys.showReasoning).flow }.collectAsState()
     val agentSelection by remember { shared(SharedKeys.agentSelection).flow }.collectAsState()
     val dictation by remember { shared(SharedKeys.dictation).flow }.collectAsState()
     val defaultAgent by remember { shared(SharedKeys.defaultAgentID).flow }.collectAsState()
     val agents by remember { shared(ServerSharedKeys.knownPrimaryAgents).flow }.collectAsState()
     val send = { action: HomeSettingsFeature.Action -> store.send(SettingsFeature.Action.Settings(action)) }
     val composerHeader = stringResource(R.string.settings_sessions_composer_header)
+    val transcriptHeader = stringResource(R.string.settings_sessions_transcript_header)
     val newSessionsHeader = stringResource(R.string.settings_sessions_new_sessions_header)
     val serverDefault = stringResource(R.string.settings_sessions_server_default)
 
     SettingsPageScaffold(title = stringResource(R.string.settings_sessions_title), store = store) {
+        settingsSection(key = "transcript", header = transcriptHeader) {
+            SettingsToggleRow(
+                stringResource(R.string.settings_sessions_show_thinking),
+                checked = showReasoning,
+                onCheckedChange = { send(HomeSettingsFeature.Action.ShowReasoningChanged(it)) },
+            )
+        }
         settingsSection(key = "return", header = composerHeader) {
             SettingsToggleRow(
                 stringResource(R.string.settings_sessions_return_key_sends),

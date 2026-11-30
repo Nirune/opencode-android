@@ -3,6 +3,8 @@ package ai.opencode.server
 import ai.opencode.core.dependencies.Clock
 import ai.opencode.core.dependencies.DependencyKey
 import ai.opencode.core.log.AppLog
+import ai.opencode.server.model.OpenCodeToolBounds
+import ai.opencode.server.model.bounded
 import ai.opencode.server.model.utf8Length
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -126,7 +128,33 @@ class EventBatcher(
                     if (focused) hooks.prepareMarkdown(id, event.text, false)
                     event
                 }
-                is OpenCodeLiveContentEvent.ReasoningDelta, is OpenCodeLiveContentEvent.ToolInputDelta -> if (shed) continue else event
+                is OpenCodeLiveContentEvent.ReasoningStarted -> {
+                    val id = "${event.messageID}-reasoning-${event.ordinal}"
+                    if (id !in discarded) liveText.getOrPut(id) { PartText(sessionID, fromStart = true) }
+                    event
+                }
+                is OpenCodeLiveContentEvent.ReasoningDelta -> {
+                    val id = "${event.messageID}-reasoning-${event.ordinal}"
+                    if (id in discarded) continue
+                    val part = liveText.getOrPut(id) { PartText(sessionID, fromStart = false) }
+                    part.bytes += utf8Length(event.delta)
+                    if ((shed && !part.fromStart) || (!focused && part.bytes > OFFSCREEN_PART_BYTE_LIMIT)) {
+                        discard(id)
+                        continue
+                    }
+                    part.text.append(event.delta)
+                    if (shed) continue
+                    if (part.fromStart) event.copy(accumulatedText = part.text.toString()) else event
+                }
+                is OpenCodeLiveContentEvent.ReasoningEnded -> {
+                    val id = "${event.messageID}-reasoning-${event.ordinal}"
+                    val part = liveText[id]
+                    val text = event.text.ifBlank { part?.text?.toString() ?: "" }
+                    liveText.remove(id)
+                    discarded.remove(id)
+                    event.copy(text = text.bounded(OpenCodeToolBounds.TEXT_LIMIT))
+                }
+                is OpenCodeLiveContentEvent.ToolInputDelta -> if (shed) continue else event
                 else -> event
             }
             kept += prepared
