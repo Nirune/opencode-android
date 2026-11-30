@@ -11,20 +11,25 @@ import ai.opencode.feature.transcript.TranscriptDisclosureState
 import ai.opencode.feature.transcript.TranscriptEntry
 import ai.opencode.feature.transcript.markdown.ui.DisclosedContent
 import ai.opencode.server.model.OpenCodeTranscriptItem
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.StartOffset
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,9 +40,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -133,41 +138,110 @@ internal fun ReasoningRow(entry: TranscriptEntry, item: OpenCodeTranscriptItem.R
 }
 
 /**
- * The Thinking label: a slow horizontal shimmer while the reasoning streams, a static muted label
- * once it ends. The infinite transition exists only while this branch is composed, so a finished
- * row keeps nothing running.
+ * The Thinking label: a strong horizontal shimmer and three pulsing dots while the reasoning
+ * streams, a static muted label once it ends. The infinite transition exists only while this
+ * branch is composed, so a finished row keeps nothing running.
  */
 @Composable
 private fun ThinkingLabel(title: String, streaming: Boolean, reducedMotion: Boolean, style: TextStyle) {
     val colors = OpenCodeTheme.colors
     if (!streaming || reducedMotion) {
-        Text(title, style = style, color = colors.secondaryText, maxLines = 1)
+        Text(title, style = style, color = colors.secondaryText.copy(alpha = ThinkingStaticAlpha), maxLines = 1)
         return
     }
-    val transition = rememberInfiniteTransition(label = "ThinkingShimmer")
-    val progress by transition.animateFloat(
+    val base = colors.secondaryText.copy(alpha = ThinkingActiveBaseAlpha)
+    val highlight = colors.text
+    val transition = rememberInfiniteTransition(label = "ThinkingMotion")
+    val shimmer by transition.animateFloat(
         0f,
         1f,
-        infiniteRepeatable(tween(1500, easing = LinearEasing), RepeatMode.Restart),
-        label = "ThinkingShimmerProgress",
+        infiniteRepeatable(tween(ThinkingShimmerMillis, easing = LinearEasing), RepeatMode.Restart),
+        label = "ThinkingShimmer",
+    )
+    val dot0 by transition.animateFloat(
+        0f,
+        1f,
+        infiniteRepeatable(tween(ThinkingDotMillis, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "ThinkingDot0",
+    )
+    val dot1 by transition.animateFloat(
+        0f,
+        1f,
+        infiniteRepeatable(
+            tween(ThinkingDotMillis, easing = FastOutSlowInEasing),
+            RepeatMode.Reverse,
+            initialStartOffset = StartOffset(ThinkingDotStepMillis),
+        ),
+        label = "ThinkingDot1",
+    )
+    val dot2 by transition.animateFloat(
+        0f,
+        1f,
+        infiniteRepeatable(
+            tween(ThinkingDotMillis, easing = FastOutSlowInEasing),
+            RepeatMode.Reverse,
+            initialStartOffset = StartOffset(ThinkingDotStepMillis * 2),
+        ),
+        label = "ThinkingDot2",
     )
     var width by remember { mutableIntStateOf(0) }
-    val brush = remember(progress, width, colors.secondaryText, colors.text) {
+    val brush = remember(shimmer, width, base, highlight) {
         if (width <= 0) {
-            SolidColor(colors.secondaryText)
+            SolidColor(base)
         } else {
-            val highlight = lerp(colors.secondaryText, colors.text, 0.55f)
+            val band = width * ThinkingBandFraction
+            val half = band / 2f
+            val center = -half + (width + band) * shimmer
             Brush.linearGradient(
-                colors = listOf(colors.secondaryText, highlight, colors.secondaryText),
-                start = Offset(-width + 2f * width * progress, 0f),
-                end = Offset(2f * width * progress, 0f),
+                colors = listOf(base, highlight, base),
+                start = Offset(center - half, 0f),
+                end = Offset(center + half, 0f),
             )
         }
     }
-    Text(
-        title,
-        Modifier.onSizeChanged { width = it.width },
-        style = style.copy(brush = brush),
-        maxLines = 1,
-    )
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            title,
+            Modifier.onSizeChanged { width = it.width },
+            style = style.copy(brush = brush),
+            maxLines = 1,
+        )
+        ThinkingDots(dot0, dot1, dot2, colors.text)
+    }
 }
+
+/** Three dots pulsing in sequence beside the live label. */
+@Composable
+private fun ThinkingDots(first: Float, second: Float, third: Float, color: Color) {
+    Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+        ThinkingDot(first, color)
+        ThinkingDot(second, color)
+        ThinkingDot(third, color)
+    }
+}
+
+@Composable
+private fun ThinkingDot(progress: Float, color: Color) {
+    val alpha = ThinkingDotMinAlpha + (1f - ThinkingDotMinAlpha) * progress
+    val scale = ThinkingDotMinScale + (1f - ThinkingDotMinScale) * progress
+    Box(
+        Modifier
+            .size(3.dp)
+            .graphicsLayer {
+                this.alpha = alpha
+                scaleX = scale
+                scaleY = scale
+            }
+            .background(color, CircleShape),
+    ) {}
+}
+
+/** Animation values, kept together so they're easy to tune. */
+private const val ThinkingShimmerMillis = 1_000
+private const val ThinkingBandFraction = 0.4f
+private const val ThinkingStaticAlpha = 0.7f
+private const val ThinkingActiveBaseAlpha = 0.9f
+private const val ThinkingDotMillis = 450
+private const val ThinkingDotStepMillis = 150
+private const val ThinkingDotMinAlpha = 0.35f
+private const val ThinkingDotMinScale = 0.7f
