@@ -11,8 +11,14 @@ import ai.opencode.feature.transcript.TranscriptDisclosureState
 import ai.opencode.feature.transcript.TranscriptEntry
 import ai.opencode.feature.transcript.markdown.ui.DisclosedContent
 import ai.opencode.server.model.OpenCodeTranscriptItem
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,9 +28,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -32,6 +46,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
@@ -87,7 +102,7 @@ internal fun ReasoningRow(entry: TranscriptEntry, item: OpenCodeTranscriptItem.R
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(title, style = style, color = colors.secondaryText, maxLines = 1)
+            ThinkingLabel(title, item.inProgress, reducedMotion, style)
             if (preview != null) {
                 Text(
                     "· $preview",
@@ -115,4 +130,44 @@ internal fun ReasoningRow(entry: TranscriptEntry, item: OpenCodeTranscriptItem.R
             )
         }
     }
+}
+
+/**
+ * The Thinking label: a slow horizontal shimmer while the reasoning streams, a static muted label
+ * once it ends. The infinite transition exists only while this branch is composed, so a finished
+ * row keeps nothing running.
+ */
+@Composable
+private fun ThinkingLabel(title: String, streaming: Boolean, reducedMotion: Boolean, style: TextStyle) {
+    val colors = OpenCodeTheme.colors
+    if (!streaming || reducedMotion) {
+        Text(title, style = style, color = colors.secondaryText, maxLines = 1)
+        return
+    }
+    val transition = rememberInfiniteTransition(label = "ThinkingShimmer")
+    val progress by transition.animateFloat(
+        0f,
+        1f,
+        infiniteRepeatable(tween(1500, easing = LinearEasing), RepeatMode.Restart),
+        label = "ThinkingShimmerProgress",
+    )
+    var width by remember { mutableIntStateOf(0) }
+    val brush = remember(progress, width, colors.secondaryText, colors.text) {
+        if (width <= 0) {
+            SolidColor(colors.secondaryText)
+        } else {
+            val highlight = lerp(colors.secondaryText, colors.text, 0.55f)
+            Brush.linearGradient(
+                colors = listOf(colors.secondaryText, highlight, colors.secondaryText),
+                start = Offset(-width + 2f * width * progress, 0f),
+                end = Offset(2f * width * progress, 0f),
+            )
+        }
+    }
+    Text(
+        title,
+        Modifier.onSizeChanged { width = it.width },
+        style = style.copy(brush = brush),
+        maxLines = 1,
+    )
 }
