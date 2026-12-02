@@ -1,5 +1,12 @@
 package ai.opencode.feature.settings
 
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.heightIn
+import ai.opencode.core.ui.ThinkingLabel
+import ai.opencode.core.sharing.ThinkingAnimation
+import ai.opencode.core.sharing.SharedKeys
 import ai.opencode.core.motion.MotionPresence
 import ai.opencode.core.motion.MotionRole
 import ai.opencode.core.ui.OpenCodeTopBar
@@ -96,6 +103,10 @@ fun AppearanceSettingsView(store: SettingsStore) {
     // Back from the Theme picker puts TalkBack back on the Theme row.
     val returnFocus = rememberSettingsReturnFocus(store, page = SettingsPage.Appearance)
     val modeHeader = stringResource(R.string.settings_appearance_mode_header)
+    val showReasoning by remember { shared(SharedKeys.showReasoning).flow }.collectAsState()
+    val thinking by remember { shared(SharedKeys.thinkingAnimation).flow }.collectAsState()
+    val thinkingHeader = stringResource(R.string.settings_appearance_thinking_header)
+    val thinkingOptions = ThinkingAnimation.entries.map { SettingsMenuOption(it, stringResource(it.titleRes)) }
 
     SettingsPageScaffold(title = stringResource(R.string.settings_appearance_title), store = store) {
         settingsSection(key = "mode", header = modeHeader) {
@@ -144,8 +155,55 @@ fun AppearanceSettingsView(store: SettingsStore) {
                 }
             }
         }
+        settingsSection(key = "thinking", header = thinkingHeader) {
+            SettingsToggleRow(
+                stringResource(R.string.settings_appearance_show_thinking),
+                checked = showReasoning,
+                onCheckedChange = { send(HomeSettingsFeature.Action.ShowReasoningChanged(it)) },
+            )
+            if (showReasoning) {
+                val selected = ThinkingAnimation.of(thinking)
+                SettingsMenuRow(
+                    title = stringResource(R.string.settings_appearance_thinking_animation),
+                    value = thinkingOptions.first { it.value == selected }.title,
+                    selection = selected,
+                    options = thinkingOptions,
+                    onSelect = { send(HomeSettingsFeature.Action.ThinkingAnimationChanged(it)) },
+                )
+                ThinkingPreview(selected)
+            }
+        }
     }
 }
+
+private val ThinkingAnimation.titleRes: Int
+    get() = when (this) {
+        ThinkingAnimation.Shimmer -> R.string.settings_appearance_thinking_shimmer
+        ThinkingAnimation.Pixel -> R.string.settings_appearance_thinking_pixel
+        ThinkingAnimation.Lightbulb -> R.string.settings_appearance_thinking_lightbulb
+    }
+
+/** The chosen animation at work; the lightbulb also finishes now and then to show it lit. */
+@Composable
+private fun ThinkingPreview(animation: ThinkingAnimation) {
+    var streaming by remember(animation) { mutableStateOf(true) }
+    if (animation == ThinkingAnimation.Lightbulb) {
+        LaunchedEffect(animation) {
+            while (true) {
+                delay(ThinkingPreviewRunMillis)
+                streaming = false
+                delay(ThinkingPreviewRestMillis)
+                streaming = true
+            }
+        }
+    }
+    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp).clearAndSetSemantics {}, contentAlignment = Alignment.CenterStart) {
+        ThinkingLabel(stringResource(R.string.settings_appearance_thinking_header), streaming, animation, SettingsText.title)
+    }
+}
+
+private const val ThinkingPreviewRunMillis = 3_000L
+private const val ThinkingPreviewRestMillis = 2_000L
 
 /**
  * Settings → Appearance → Themes: the top is a session preview

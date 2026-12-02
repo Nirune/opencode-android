@@ -53,6 +53,9 @@ object SharedKeys {
     /** Whether the transcript shows a folded Thinking row with the model's reasoning. On by default. */
     val showReasoning = SharedKey.appStorage("show-reasoning", true)
 
+    /** Settings › Appearance › Thinking: how a Thinking row moves, a [ThinkingAnimation.rawValue]. */
+    val thinkingAnimation = SharedKey.appStorage("thinking-animation", ThinkingAnimation.Shimmer.rawValue)
+
     /** Settings › Sessions › Agent Selection: the composer shows the agent and sends with the one picked. On by default. */
     val agentSelection = SharedKey.appStorage("agent-selection", true)
 
