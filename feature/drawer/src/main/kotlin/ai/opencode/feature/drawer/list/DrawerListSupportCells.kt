@@ -98,11 +98,25 @@ import kotlin.math.roundToInt
 
 /** Pinned or Recents, as a header row or a gap or hairline between sections. */
 @Composable
-fun DrawerListHeaderCell(kind: DrawerSectionHeaderKind, pinDrag: DrawerPinDrag, modifier: Modifier = Modifier) {
-    val title = if (kind == DrawerSectionHeaderKind.Pinned) stringResource(R.string.drawer_section_pinned) else stringResource(R.string.drawer_section_recents)
-    val key = if (kind == DrawerSectionHeaderKind.Pinned) DrawerPinDrag.ItemKey.PinnedHeader else DrawerPinDrag.ItemKey.RecentsHeader
+fun DrawerListHeaderCell(kind: DrawerSectionHeaderKind, pinDrag: DrawerPinDrag, modifier: Modifier = Modifier, belowFolders: Boolean = false) {
+    val title = stringResource(
+        when (kind) {
+            DrawerSectionHeaderKind.Pinned -> R.string.drawer_section_pinned
+            DrawerSectionHeaderKind.PinnedFolders -> R.string.drawer_section_pinned_folders
+            DrawerSectionHeaderKind.Recents -> R.string.drawer_section_recents
+        },
+    )
+    val key = when {
+        kind == DrawerSectionHeaderKind.Pinned -> DrawerPinDrag.ItemKey.PinnedHeader
+        belowFolders -> DrawerPinDrag.ItemKey.Row(RECENTS_BELOW_FOLDERS_KEY)
+        else -> DrawerPinDrag.ItemKey.RecentsHeader
+    }
     val density = LocalDensity.current
-    val tag = if (kind == DrawerSectionHeaderKind.Pinned) "drawer-section-pinned" else "drawer-section-recents"
+    val tag = when (kind) {
+        DrawerSectionHeaderKind.Pinned -> "drawer-section-pinned"
+        DrawerSectionHeaderKind.PinnedFolders -> "drawer-section-pinned-folders"
+        DrawerSectionHeaderKind.Recents -> "drawer-section-recents"
+    }
     val moved = modifier
         .fillMaxWidth()
         .graphicsLayer {
@@ -150,9 +164,10 @@ fun DrawerListHeaderCell(kind: DrawerSectionHeaderKind, pinDrag: DrawerPinDrag, 
     }
 }
 
-/** A folder group's header: tapping it folds or unfolds the folder's sessions. */
+/** A folder group's header: a tap folds or unfolds its sessions, a hold offers to pin it. */
 @Composable
-internal fun DrawerListFolderCell(folder: DrawerListItem.Folder, pinDrag: DrawerPinDrag, onClick: () -> Unit) {
+internal fun DrawerListFolderCell(folder: DrawerListItem.Folder, pinDrag: DrawerPinDrag, onClick: () -> Unit, onTogglePin: () -> Unit) {
+    val pinLabel = stringResource(if (folder.pinned) R.string.drawer_folder_unpin else R.string.drawer_folder_pin)
     val key = remember(folder.id) { DrawerPinDrag.ItemKey.Row(folderDragID(folder.id)) }
     val density = LocalDensity.current
     val colors = OpenCodeTheme.colors
@@ -163,14 +178,29 @@ internal fun DrawerListFolderCell(folder: DrawerListItem.Folder, pinDrag: Drawer
         Indicator.unread -> stringResource(R.string.drawer_row_unread_state)
         else -> null
     }
-    Row(
-        Modifier
+    RecentRowMenu(
+        enabled = true,
+        onClick = onClick,
+        modifier = Modifier
             .fillMaxWidth()
             .graphicsLayer {
                 translationY = pinDrag.translation(key) * density.density
                 alpha = pinDrag.alpha(key)
-            }
-            .clickable(role = Role.Button, onClick = onClick)
+            },
+        items = { dismiss ->
+            DropdownMenuItem(
+                text = { Text(pinLabel) },
+                leadingIcon = { OpenCodeIcon(if (folder.pinned) SFSymbol.PinSlash else SFSymbol.Pin, contentDescription = null) },
+                onClick = {
+                    dismiss()
+                    onTogglePin()
+                },
+            )
+        },
+    ) {
+    Row(
+        Modifier
+            .fillMaxWidth()
             .heightIn(min = DrawerMetrics.rowHeight)
             .padding(start = DrawerMetrics.leadingEdge, end = DrawerMetrics.rowEdge)
             .testTag("drawer-folder")
@@ -180,6 +210,7 @@ internal fun DrawerListFolderCell(folder: DrawerListItem.Folder, pinDrag: Drawer
                 role = Role.Button
                 heading()
                 onClick { onClick(); true }
+                customActions = listOf(CustomAccessibilityAction(pinLabel) { onTogglePin(); true })
             },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -204,6 +235,7 @@ internal fun DrawerListFolderCell(folder: DrawerListItem.Folder, pinDrag: Drawer
             val dot = if (folder.indicator == Indicator.attention) colors.warning else colors.signal
             Box(Modifier.size(8.dp).background(dot, CircleShape))
         }
+    }
     }
 }
 

@@ -93,6 +93,14 @@ internal fun HomeFeature.reduceDrawer(state: State, action: Action): HomeReduced
             return Reduced(state.copy(collapsedFolderKeys = keys))
         }
 
+        is Action.DrawerFolderPinToggled -> {
+            val key = "${state.server.persistenceID}|${action.folderID}"
+            val keys = state.pinnedFolderKeys.let { if (key in it) it - key else it + key }
+            shared(SharedKeys.pinnedDrawerFolders).set(keys)
+            dependency(HapticsClient).play(Haptic.selection)
+            return Reduced(state.copy(pinnedFolderKeys = keys))
+        }
+
         // The tap usually follows within a few hundred milliseconds.
         is Action.DrawerRowPressed -> return refreshCachedTranscript(state, action.sessionID, freshFor = freshFor(2), force = true)
 

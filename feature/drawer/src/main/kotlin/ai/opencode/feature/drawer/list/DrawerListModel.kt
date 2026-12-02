@@ -30,12 +30,20 @@ import java.time.Instant
 enum class DrawerListSection { top, pinned, recents }
 
 internal const val FOLDER_KEY_PREFIX = "folder-"
+internal const val RECENTS_BELOW_FOLDERS_KEY = "header-recents-below-folders"
 
 /** A folder header's place among the pin drag's rows, which it moves with. */
 internal fun folderDragID(folderID: String): String = "$FOLDER_KEY_PREFIX$folderID"
 
 /** Sessions of one folder, in the order they were given. */
 internal data class DrawerFolder(val id: String, val name: String, val sessions: List<OpenCodeSession>)
+
+/** [folders] split into the pinned ones, in pin order, and the rest. */
+internal fun splitPinnedFolders(folders: List<DrawerFolder>, serverID: String, pinnedKeys: List<String>): Pair<List<DrawerFolder>, List<DrawerFolder>> {
+    val byKey = folders.associateBy { "$serverID|${it.id}" }
+    val pinned = pinnedKeys.mapNotNull { byKey[it] }
+    return pinned to folders.filter { it !in pinned }
+}
 
 /** [sessions] by folder, folders in the order of their first session. */
 internal fun drawerFolders(sessions: List<OpenCodeSession>, project: (OpenCodeSession) -> OpenCodeProject?): List<DrawerFolder> {
@@ -57,10 +65,11 @@ sealed interface DrawerListItem {
     data object WhatsNew : DrawerListItem
     /** Under Catch Up while the server has archived sessions. */
     data object Archived : DrawerListItem
-    data class Header(val kind: DrawerSectionHeaderKind) : DrawerListItem
+    /** [belowFolders]: Recents under the pinned folders, which the pin drag moves as one of its rows. */
+    data class Header(val kind: DrawerSectionHeaderKind, val belowFolders: Boolean = false) : DrawerListItem
     data class Session(val id: String) : DrawerListItem
     /** A folder group's header in Recents. [indicator] is what its folded rows wait with. */
-    data class Folder(val id: String, val name: String, val count: Int, val collapsed: Boolean, val indicator: Indicator) : DrawerListItem
+    data class Folder(val id: String, val name: String, val count: Int, val collapsed: Boolean, val indicator: Indicator, val pinned: Boolean = false) : DrawerListItem
     data object Empty : DrawerListItem
     /** Under the last row while more sessions can be read ([DrawerListFooter]). */
     data object Footer : DrawerListItem
@@ -75,7 +84,7 @@ sealed interface DrawerListItem {
             CatchUp -> "catch-up"
             WhatsNew -> "whats-new"
             Archived -> "archived"
-            is Header -> "header-${kind.name}"
+            is Header -> if (belowFolders) RECENTS_BELOW_FOLDERS_KEY else "header-${kind.name}"
             is Session -> "session-$id"
             is Folder -> "$FOLDER_KEY_PREFIX$id"
             Empty -> "empty"
@@ -294,32 +303,44 @@ data class DrawerListModel(
                 )
             }
             val recentItems = mutableListOf<DrawerListItem>()
+            val grouped = inputs.groupsByFolder && state.search.isEmpty()
+            val unplaced = recents.filter { session -> session.id !in rows && unsentRows.none { it.session.id == session.id } }
+            val folders = if (grouped) drawerFolders(unplaced) { project(it, state.projects) } else emptyList()
+            val (pinnedFolders, otherFolders) = splitPinnedFolders(folders, state.server.persistenceID, state.pinnedFolderKeys)
+
+            fun add(session: OpenCodeSession) {
+                if (session.id in rows) return
+                rows[session.id] = row(session, pinned = false)
+                recentItems += DrawerListItem.Session(session.id)
+            }
+
+            fun addFolder(folder: DrawerFolder, isPinned: Boolean) {
+                val collapsed = "${state.server.persistenceID}|${folder.id}" in state.collapsedFolderKeys
+                val waiting = folder.sessions.map { status.indicator(it) }
+                val indicator = when {
+                    Indicator.attention in waiting -> Indicator.attention
+                    Indicator.unread in waiting -> Indicator.unread
+                    else -> Indicator.none
+                }
+                recentItems += DrawerListItem.Folder(folder.id, folder.name, folder.sessions.size, collapsed, indicator, isPinned)
+                if (!collapsed) folder.sessions.forEach(::add)
+            }
+
             if (recents.isNotEmpty() || unsentRows.isNotEmpty()) {
-                recentItems += header(DrawerSectionHeaderKind.Recents, follows = pinned.isNotEmpty() || showsShortcuts)
-                for (unsent in unsentRows) {
-                    rows[unsent.session.id] = unsent
-                    recentItems += DrawerListItem.Session(unsent.session.id)
+                if (pinnedFolders.isNotEmpty()) {
+                    recentItems += header(DrawerSectionHeaderKind.PinnedFolders, follows = pinned.isNotEmpty() || showsShortcuts)
+                    pinnedFolders.forEach { addFolder(it, isPinned = true) }
                 }
-                fun add(session: OpenCodeSession) {
-                    if (session.id in rows) return
-                    rows[session.id] = row(session, pinned = false)
-                    recentItems += DrawerListItem.Session(session.id)
-                }
-                if (inputs.groupsByFolder && state.search.isEmpty()) {
-                    val open = recents.filter { it.id !in rows }
-                    for (folder in drawerFolders(open) { project(it, state.projects) }) {
-                        val collapsed = "${state.server.persistenceID}|${folder.id}" in state.collapsedFolderKeys
-                        val waiting = folder.sessions.map { status.indicator(it) }
-                        val indicator = when {
-                            Indicator.attention in waiting -> Indicator.attention
-                            Indicator.unread in waiting -> Indicator.unread
-                            else -> Indicator.none
-                        }
-                        recentItems += DrawerListItem.Folder(folder.id, folder.name, folder.sessions.size, collapsed, indicator)
-                        if (!collapsed) folder.sessions.forEach(::add)
+                if (unsentRows.isNotEmpty() || !grouped || otherFolders.isNotEmpty()) {
+                    val follows = pinned.isNotEmpty() || showsShortcuts || pinnedFolders.isNotEmpty()
+                    recentItems += header(DrawerSectionHeaderKind.Recents, follows).map {
+                        (it as DrawerListItem.Header).copy(belowFolders = pinnedFolders.isNotEmpty())
                     }
-                } else {
-                    recents.forEach(::add)
+                    for (unsent in unsentRows) {
+                        rows[unsent.session.id] = unsent
+                        recentItems += DrawerListItem.Session(unsent.session.id)
+                    }
+                    if (grouped) otherFolders.forEach { addFolder(it, isPinned = false) } else recents.forEach(::add)
                 }
             } else if (pinned.isEmpty() && (state.search.isNotEmpty() || state.hasConnected) && state.drawerListFooter == null) {
                 recentItems += DrawerListItem.Empty

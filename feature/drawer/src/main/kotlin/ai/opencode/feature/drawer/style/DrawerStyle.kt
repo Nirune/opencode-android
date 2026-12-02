@@ -474,8 +474,8 @@ fun RecentRowMenu(
     }
 }
 
-/** A Pinned or Recents section header. */
-enum class DrawerSectionHeaderKind { Pinned, Recents }
+/** A Pinned, Pinned Folders or Recents section header. */
+enum class DrawerSectionHeaderKind { Pinned, PinnedFolders, Recents }
 
 /**
  * The empty-pins drop zone shown at the top of the session list while dragging an unpinned row

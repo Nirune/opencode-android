@@ -322,15 +322,20 @@ fun DrawerListView(
                 when (item) {
                     is DrawerListItem.Session -> item.id.takeIf { shown -> sessions.recents.any { it.id == shown } }
                     is DrawerListItem.Folder -> folderDragID(item.id)
+                    is DrawerListItem.Header -> RECENTS_BELOW_FOLDERS_KEY.takeIf { item.belowFolders }
                     else -> null
                 }
             }
             val lookup = OpenCodeProjectLookup(state.projects)
             val byID = state.visibleSessions.associateBy { it.id }
-            unpinnedOrder = drawerFolders(unpinnedOrder.mapNotNull { byID[it] }) { lookup.resolved(it) }.flatMap { folder ->
+            val folders = drawerFolders(unpinnedOrder.mapNotNull { byID[it] }) { lookup.resolved(it) }
+            val (pinnedFolders, otherFolders) = splitPinnedFolders(folders, state.server.persistenceID, state.pinnedFolderKeys)
+            fun order(folder: DrawerFolder): List<String> {
                 val collapsed = "${state.server.persistenceID}|${folder.id}" in state.collapsedFolderKeys
-                listOf(folderDragID(folder.id)) + if (collapsed) emptyList() else folder.sessions.map { it.id }
+                return listOf(folderDragID(folder.id)) + if (collapsed) emptyList() else folder.sessions.map { it.id }
             }
+            val divider = if (pinnedFolders.isEmpty()) emptyList() else listOf(RECENTS_BELOW_FOLDERS_KEY)
+            unpinnedOrder = pinnedFolders.flatMap(::order) + divider + otherFolders.flatMap(::order)
         }
         pinDrag.beginDrag(
             sessionID = id,
@@ -459,8 +464,13 @@ fun DrawerListView(
                         returnFocus = returnFocus.takeIf { item == DrawerListItem.CatchUp },
                     )
                     DrawerListItem.Archived -> ArchivedEntryRow(current.archivedCount, regularList = true, onClick = { currentActions.openArchived() })
-                    is DrawerListItem.Header -> DrawerListHeaderCell(item.kind, pinDrag)
-                    is DrawerListItem.Folder -> DrawerListFolderCell(item, pinDrag, onClick = { store.send(HomeFeature.Action.DrawerFolderTapped(item.id)) })
+                    is DrawerListItem.Header -> DrawerListHeaderCell(item.kind, pinDrag, belowFolders = item.belowFolders)
+                    is DrawerListItem.Folder -> DrawerListFolderCell(
+                        item,
+                        pinDrag,
+                        onClick = { store.send(HomeFeature.Action.DrawerFolderTapped(item.id)) },
+                        onTogglePin = { store.send(HomeFeature.Action.DrawerFolderPinToggled(item.id)) },
+                    )
                     DrawerListItem.Empty -> DrawerListEmptyRow(current.search)
                     DrawerListItem.Footer -> DrawerListFooterRow(
                         footer = current.footer ?: DrawerListFooter.loading,
@@ -610,7 +620,9 @@ private fun pinDragKey(key: Any): DrawerPinDrag.ItemKey? {
         text.startsWith(FOLDER_KEY_PREFIX) -> DrawerPinDrag.ItemKey.Row(text)
         text.startsWith("session-") -> DrawerPinDrag.ItemKey.Row(text.removePrefix("session-"))
         text == DrawerListItem.Header(DrawerSectionHeaderKind.Pinned).key -> DrawerPinDrag.ItemKey.PinnedHeader
+        text == DrawerListItem.Header(DrawerSectionHeaderKind.PinnedFolders).key -> DrawerPinDrag.ItemKey.RecentsHeader
         text == DrawerListItem.Header(DrawerSectionHeaderKind.Recents).key -> DrawerPinDrag.ItemKey.RecentsHeader
+        text == RECENTS_BELOW_FOLDERS_KEY -> DrawerPinDrag.ItemKey.Row(text)
         else -> null
     }
 }
