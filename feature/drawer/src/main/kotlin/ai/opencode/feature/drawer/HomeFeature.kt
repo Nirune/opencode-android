@@ -132,6 +132,8 @@ class HomeFeature : Reducer<HomeFeature.State, HomeFeature.Action> {
         val runChangesDuringRefresh: Map<String, Boolean> = emptyMap(),
         /** Mirror of `SharedKeys.pinnedSessionKeys`. */
         val pinnedSessionKeys: List<String> = emptyList(),
+        /** Mirror of `SharedKeys.collapsedDrawerFolders`. */
+        val collapsedFolderKeys: List<String> = emptyList(),
         /** Mirror of `SharedKeys.lastViewedSessionIDs`. */
         val lastViewedSessionIDs: Map<String, String> = emptyMap(),
         /** Mirror of `SharedKeys.sessionReadDates`. */
@@ -565,6 +567,7 @@ class HomeFeature : Reducer<HomeFeature.State, HomeFeature.Action> {
                     activeSessionParents = snapshot.activeSessionParents ?: emptyMap(),
                     sessionPages = SessionPages(older = SessionPageCursor(next = snapshot.nextCursor)),
                     pinnedSessionKeys = shared(SharedKeys.pinnedSessionKeys).value,
+                    collapsedFolderKeys = shared(SharedKeys.collapsedDrawerFolders).value,
                     lastViewedSessionIDs = shared(SharedKeys.lastViewedSessionIDs).value,
                     sessionReadDates = shared(SharedKeys.sessionReadDates).value,
                     sessionSeenWatermarks = shared(SharedKeys.sessionSeenWatermarks).value,
@@ -729,6 +732,8 @@ class HomeFeature : Reducer<HomeFeature.State, HomeFeature.Action> {
         data class CachedTranscriptRefreshed(val sessionID: String, val items: List<OpenCodeTranscriptItem>?) : Action
         /** A finger came down on a drawer row: its tap may follow. */
         data class DrawerRowPressed(val sessionID: String) : Action
+        /** A folder group's header: it folds or unfolds. */
+        data class DrawerFolderTapped(val folderID: String) : Action
         /** The app left the screen: the stream stays live a little longer. */
         data object SceneEnteredBackground : Action
         data class SessionNavigationReady(val sessionID: String) : Action

@@ -311,15 +311,32 @@ fun DrawerListView(
     fun beginPinDrag(id: String, fingerY: Float) {
         val state = store.state
         val sessions = state.drawerSessions
-        val unpinnedOrder = state.visibleSessions
+        var unpinnedOrder = state.visibleSessions
             .filter { it.id == id || !state.isPinned(it.id) }
             .sortedByDescending { it.updatedAt }
             .map { it.id }
+        var recentIDs = sessions.recents.map { it.id }
+        if (currentInputs.value.groupsByFolder && state.search.isEmpty()) {
+            // The rows as the folder groups show them, headers moving with them.
+            recentIDs = model.sections[DrawerListSection.recents].orEmpty().mapNotNull { item ->
+                when (item) {
+                    is DrawerListItem.Session -> item.id.takeIf { shown -> sessions.recents.any { it.id == shown } }
+                    is DrawerListItem.Folder -> folderDragID(item.id)
+                    else -> null
+                }
+            }
+            val lookup = OpenCodeProjectLookup(state.projects)
+            val byID = state.visibleSessions.associateBy { it.id }
+            unpinnedOrder = drawerFolders(unpinnedOrder.mapNotNull { byID[it] }) { lookup.resolved(it) }.flatMap { folder ->
+                val collapsed = "${state.server.persistenceID}|${folder.id}" in state.collapsedFolderKeys
+                listOf(folderDragID(folder.id)) + if (collapsed) emptyList() else folder.sessions.map { it.id }
+            }
+        }
         pinDrag.beginDrag(
             sessionID = id,
             isPinnedSection = state.isPinned(id),
             pinnedIDs = sessions.pinned.map { it.id },
-            recentIDs = sessions.recents.map { it.id },
+            recentIDs = recentIDs,
             unpinnedRecentsIndex = unpinnedOrder.indexOf(id).coerceAtLeast(0),
             showsShortcuts = state.search.isEmpty() && (model.shortcuts.showsCatchUp || model.shortcuts.showsWhatsNew),
             reducedMotion = currentInputs.value.reducedMotion,
@@ -443,6 +460,7 @@ fun DrawerListView(
                     )
                     DrawerListItem.Archived -> ArchivedEntryRow(current.archivedCount, regularList = true, onClick = { currentActions.openArchived() })
                     is DrawerListItem.Header -> DrawerListHeaderCell(item.kind, pinDrag)
+                    is DrawerListItem.Folder -> DrawerListFolderCell(item, pinDrag, onClick = { store.send(HomeFeature.Action.DrawerFolderTapped(item.id)) })
                     DrawerListItem.Empty -> DrawerListEmptyRow(current.search)
                     DrawerListItem.Footer -> DrawerListFooterRow(
                         footer = current.footer ?: DrawerListFooter.loading,
@@ -577,6 +595,7 @@ private fun contentType(item: DrawerListItem): Int = when (item) {
     is DrawerListItem.Ghost -> 5
     DrawerListItem.ServerNote -> 6
     DrawerListItem.Footer -> 7
+    is DrawerListItem.Folder -> 8
 }
 
 /** What the list showed of its pins, to tell a Pin, Unpin or Move outside a drag. */
@@ -588,6 +607,7 @@ internal data class DrawerShownPins(val serverID: String, val search: String, va
 private fun pinDragKey(key: Any): DrawerPinDrag.ItemKey? {
     val text = key as? String ?: return null
     return when {
+        text.startsWith(FOLDER_KEY_PREFIX) -> DrawerPinDrag.ItemKey.Row(text)
         text.startsWith("session-") -> DrawerPinDrag.ItemKey.Row(text.removePrefix("session-"))
         text == DrawerListItem.Header(DrawerSectionHeaderKind.Pinned).key -> DrawerPinDrag.ItemKey.PinnedHeader
         text == DrawerListItem.Header(DrawerSectionHeaderKind.Recents).key -> DrawerPinDrag.ItemKey.RecentsHeader

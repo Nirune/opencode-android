@@ -1,5 +1,6 @@
 package ai.opencode.feature.drawer
 
+import ai.opencode.core.sharing.SharedKeys
 import ai.opencode.core.log.CallTrigger
 import ai.opencode.core.dependencies.Clock
 import ai.opencode.core.dependencies.DateClient
@@ -82,6 +83,14 @@ internal fun HomeFeature.reduceDrawer(state: State, action: Action): HomeReduced
                 reduced.effect
             }
             return Reduced(s, Effect.merge(effects))
+        }
+
+        is Action.DrawerFolderTapped -> {
+            val key = "${state.server.persistenceID}|${action.folderID}"
+            val keys = state.collapsedFolderKeys.let { if (key in it) it - key else it + key }
+            shared(SharedKeys.collapsedDrawerFolders).set(keys)
+            dependency(HapticsClient).play(Haptic.selection)
+            return Reduced(state.copy(collapsedFolderKeys = keys))
         }
 
         // The tap usually follows within a few hundred milliseconds.

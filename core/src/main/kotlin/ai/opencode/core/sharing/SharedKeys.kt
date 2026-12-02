@@ -115,6 +115,9 @@ object SharedKeys {
     /** Pinned sessions. */
     val pinnedSessionKeys = SharedKey.fileStorage<List<String>>(FileDirectory.Documents, "followed-sessions.json", emptyList())
 
+    /** Folder groups folded shut in the drawer (`server|folder`). */
+    val collapsedDrawerFolders = SharedKey.fileStorage<List<String>>(FileDirectory.Documents, "collapsed-drawer-folders.json", emptyList())
+
     /** Recently picked models (`model.id`), most recent first. */
     val recentModelIDs = SharedKey.fileStorage<List<String>>(FileDirectory.Documents, "recent-models.json", emptyList())
 }

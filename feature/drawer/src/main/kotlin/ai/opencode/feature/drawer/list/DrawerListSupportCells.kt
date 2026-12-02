@@ -1,5 +1,11 @@
 package ai.opencode.feature.drawer.list
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.rotate
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.clickable
+import ai.opencode.feature.drawer.HomeFeature.State.Indicator
 import ai.opencode.feature.drawer.style.drawerCanvas
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.motion.MotionPhase
@@ -140,6 +146,63 @@ fun DrawerListHeaderCell(kind: DrawerSectionHeaderKind, pinDrag: DrawerPinDrag, 
                         drawLine(border, Offset(x0, y + line / 2), Offset(x1, y + line / 2), strokeWidth = line)
                     },
             )
+        }
+    }
+}
+
+/** A folder group's header: tapping it folds or unfolds the folder's sessions. */
+@Composable
+internal fun DrawerListFolderCell(folder: DrawerListItem.Folder, pinDrag: DrawerPinDrag, onClick: () -> Unit) {
+    val key = remember(folder.id) { DrawerPinDrag.ItemKey.Row(folderDragID(folder.id)) }
+    val density = LocalDensity.current
+    val colors = OpenCodeTheme.colors
+    val state = stringResource(if (folder.collapsed) R.string.drawer_folder_collapsed_state else R.string.drawer_folder_expanded_state)
+    val sessions = pluralStringResource(R.plurals.drawer_folder_sessions, folder.count, folder.count)
+    val waiting = when (folder.indicator) {
+        Indicator.attention -> stringResource(R.string.drawer_row_needs_input_state)
+        Indicator.unread -> stringResource(R.string.drawer_row_unread_state)
+        else -> null
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                translationY = pinDrag.translation(key) * density.density
+                alpha = pinDrag.alpha(key)
+            }
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = DrawerMetrics.rowHeight)
+            .padding(start = DrawerMetrics.leadingEdge, end = DrawerMetrics.rowEdge)
+            .testTag("drawer-folder")
+            .clearAndSetSemantics {
+                contentDescription = folder.name
+                stateDescription = listOfNotNull(state, sessions, waiting).joinToString(", ")
+                role = Role.Button
+                heading()
+                onClick { onClick(); true }
+            },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OpenCodeIcon(
+            SFSymbol.ChevronRight,
+            contentDescription = null,
+            modifier = Modifier.rotate(if (folder.collapsed) 0f else 90f),
+            size = 14.dp,
+            tint = colors.tertiaryText,
+        )
+        Text(
+            folder.name,
+            style = OpenCodeTextStyles.footnote.copy(fontWeight = FontWeight.SemiBold),
+            color = colors.secondaryText,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Text(folder.count.toString(), style = OpenCodeTextStyles.footnote, color = colors.tertiaryText)
+        if (folder.collapsed && waiting != null) {
+            val dot = if (folder.indicator == Indicator.attention) colors.warning else colors.signal
+            Box(Modifier.size(8.dp).background(dot, CircleShape))
         }
     }
 }

@@ -46,6 +46,12 @@
     <!-- Section headers, shortcut rows and list footer -->
     <string name="drawer_section_pinned">Pinned</string>
     <string name="drawer_section_recents">Recents</string>
+    <string name="drawer_folder_expanded_state">Expanded</string>
+    <string name="drawer_folder_collapsed_state">Collapsed</string>
+    <plurals name="drawer_folder_sessions">
+        <item quantity="one">%1$d session</item>
+        <item quantity="other">%1$d sessions</item>
+    </plurals>
     <plurals name="drawer_catch_up_session_count">
         <item quantity="one">%1$d session</item>
         <item quantity="other">%1$d sessions</item>

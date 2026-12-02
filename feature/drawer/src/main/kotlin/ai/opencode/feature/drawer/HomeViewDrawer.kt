@@ -264,6 +264,7 @@ fun HomeDrawer(
         alwaysShowsHeaders = DrawerTunables.sectionBreak == DrawerSectionBreak.Header,
         serverSwap = serverSwapTarget,
         checkedIDs = selection.ids,
+        groupsByFolder = true,
     )
     val actions = remember(store, viewState) {
         DrawerListActions(

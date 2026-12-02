@@ -1,5 +1,6 @@
 package ai.opencode.feature.drawer.list
 
+import ai.opencode.server.model.ProjectMark
 import ai.opencode.core.strings.localized
 import ai.opencode.feature.drawer.DrawerListFooter
 import ai.opencode.feature.drawer.HomeFeature
@@ -28,6 +29,29 @@ import java.time.Instant
 
 enum class DrawerListSection { top, pinned, recents }
 
+internal const val FOLDER_KEY_PREFIX = "folder-"
+
+/** A folder header's place among the pin drag's rows, which it moves with. */
+internal fun folderDragID(folderID: String): String = "$FOLDER_KEY_PREFIX$folderID"
+
+/** Sessions of one folder, in the order they were given. */
+internal data class DrawerFolder(val id: String, val name: String, val sessions: List<OpenCodeSession>)
+
+/** [sessions] by folder, folders in the order of their first session. */
+internal fun drawerFolders(sessions: List<OpenCodeSession>, project: (OpenCodeSession) -> OpenCodeProject?): List<DrawerFolder> {
+    val names = LinkedHashMap<String, String>()
+    val members = HashMap<String, MutableList<OpenCodeSession>>()
+    for (session in sessions) {
+        val found = project(session)
+        val id = found?.id ?: session.directory
+        if (id !in names) {
+            names[id] = found?.let { ProjectMark.displayName(it.name, it.repository, it.directory) } ?: ProjectMark.folderName(session.directory)
+        }
+        members.getOrPut(id) { mutableListOf() } += session
+    }
+    return names.map { (id, name) -> DrawerFolder(id, name, members.getValue(id)) }
+}
+
 sealed interface DrawerListItem {
     data object CatchUp : DrawerListItem
     data object WhatsNew : DrawerListItem
@@ -35,6 +59,8 @@ sealed interface DrawerListItem {
     data object Archived : DrawerListItem
     data class Header(val kind: DrawerSectionHeaderKind) : DrawerListItem
     data class Session(val id: String) : DrawerListItem
+    /** A folder group's header in Recents. [indicator] is what its folded rows wait with. */
+    data class Folder(val id: String, val name: String, val count: Int, val collapsed: Boolean, val indicator: Indicator) : DrawerListItem
     data object Empty : DrawerListItem
     /** Under the last row while more sessions can be read ([DrawerListFooter]). */
     data object Footer : DrawerListItem
@@ -51,6 +77,7 @@ sealed interface DrawerListItem {
             Archived -> "archived"
             is Header -> "header-${kind.name}"
             is Session -> "session-$id"
+            is Folder -> "$FOLDER_KEY_PREFIX$id"
             Empty -> "empty"
             Footer -> "footer"
             is Ghost -> "ghost-$index"
@@ -125,6 +152,8 @@ data class DrawerListInputs(
     val serverSwap: ServerSwapTarget? = null,
     /** The rows chosen in selection mode ([DrawerSelection]). */
     val checkedIDs: Set<String> = emptySet(),
+    /** Recents is split into folder groups, except while searching. */
+    val groupsByFolder: Boolean = false,
 )
 
 data class DrawerListModel(
@@ -271,10 +300,26 @@ data class DrawerListModel(
                     rows[unsent.session.id] = unsent
                     recentItems += DrawerListItem.Session(unsent.session.id)
                 }
-                for (session in recents) {
-                    if (session.id in rows) continue
+                fun add(session: OpenCodeSession) {
+                    if (session.id in rows) return
                     rows[session.id] = row(session, pinned = false)
                     recentItems += DrawerListItem.Session(session.id)
+                }
+                if (inputs.groupsByFolder && state.search.isEmpty()) {
+                    val open = recents.filter { it.id !in rows }
+                    for (folder in drawerFolders(open) { project(it, state.projects) }) {
+                        val collapsed = "${state.server.persistenceID}|${folder.id}" in state.collapsedFolderKeys
+                        val waiting = folder.sessions.map { status.indicator(it) }
+                        val indicator = when {
+                            Indicator.attention in waiting -> Indicator.attention
+                            Indicator.unread in waiting -> Indicator.unread
+                            else -> Indicator.none
+                        }
+                        recentItems += DrawerListItem.Folder(folder.id, folder.name, folder.sessions.size, collapsed, indicator)
+                        if (!collapsed) folder.sessions.forEach(::add)
+                    }
+                } else {
+                    recents.forEach(::add)
                 }
             } else if (pinned.isEmpty() && (state.search.isNotEmpty() || state.hasConnected) && state.drawerListFooter == null) {
                 recentItems += DrawerListItem.Empty
