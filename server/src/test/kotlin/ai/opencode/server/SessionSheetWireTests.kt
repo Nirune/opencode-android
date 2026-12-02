@@ -4,6 +4,7 @@ import ai.opencode.core.testing.TestIsolationRule
 import ai.opencode.server.live.decodeContextUsage
 import ai.opencode.server.model.OpenCodeContextReading
 import ai.opencode.server.model.OpenCodeContextUsage
+import ai.opencode.server.model.OpenCodeTokenBreakdown
 import ai.opencode.server.model.OpenCodeModelRef
 import ai.opencode.server.model.model
 import ai.opencode.server.testing.WireFixture
@@ -35,13 +36,13 @@ class SessionSheetWireTests {
         val model = """"model":{"id":"fixture-model","providerID":"fixture"}"""
         // Newest first: a reply still streaming has no usage yet; the one before counts.
         assertEquals(
-            OpenCodeContextReading.Measured(OpenCodeContextUsage(tokens = 4_260, model = this.model)),
+            OpenCodeContextReading.Measured(OpenCodeContextUsage(tokens = 4_260, model = this.model, breakdown = OpenCodeTokenBreakdown(1000, 200, 50, 3000, 10))),
             reading("""{"type":"assistant",$model},{"type":"user"},{"type":"assistant",$model,$tokens}"""),
         )
         // A completed compaction resets the window; a failed one does not.
         assertEquals(OpenCodeContextReading.Empty, reading("""{"type":"compaction","status":"completed"},{"type":"assistant",$model,$tokens}"""))
         assertEquals(
-            OpenCodeContextReading.Measured(OpenCodeContextUsage(tokens = 4_260, model = this.model)),
+            OpenCodeContextReading.Measured(OpenCodeContextUsage(tokens = 4_260, model = this.model, breakdown = OpenCodeTokenBreakdown(1000, 200, 50, 3000, 10))),
             reading("""{"type":"compaction","status":"failed"},{"type":"assistant",$model,$tokens}"""),
         )
         // Zero usage reads as nothing, like the TUI's `tokens <= 0`.
@@ -81,7 +82,7 @@ class SessionSheetWireTests {
 
             assertTrue(forked.id == "ses_fork" && forked.cost == 1.5 && forked.directory == "/work/app")
             assertArrayEquals(TRANSFER.toByteArray(), exported)
-            assertEquals(OpenCodeContextReading.Measured(OpenCodeContextUsage(tokens = 10, model = OpenCodeModelRef(id = "m", providerID = "p"))), context)
+            assertEquals(OpenCodeContextReading.Measured(OpenCodeContextUsage(tokens = 10, model = OpenCodeModelRef(id = "m", providerID = "p"), breakdown = OpenCodeTokenBreakdown(5, 1, 0, 4, 0))), context)
             val requests = fixture.requests
             assertEquals(
                 listOf(

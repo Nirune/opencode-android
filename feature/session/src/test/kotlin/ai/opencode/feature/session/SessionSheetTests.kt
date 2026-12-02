@@ -26,6 +26,7 @@ import ai.opencode.server.model.ModelVariant
 import ai.opencode.server.model.OpenCodeCompaction
 import ai.opencode.server.model.OpenCodeContextReading
 import ai.opencode.server.model.OpenCodeContextUsage
+import ai.opencode.server.model.OpenCodeTokenBreakdown
 import ai.opencode.server.model.OpenCodeExportFormat
 import ai.opencode.server.model.OpenCodeModel
 import ai.opencode.server.model.OpenCodeModelCatalog
@@ -187,7 +188,7 @@ class SessionSheetTests {
     }
 
     @Test fun authoritativeRefreshDerivesContextUsageFromSingleTranscriptAndMessageReadsWithoutDuplicateMessageFetch() = sessionTest { h ->
-        val session = session()
+        val session = session().copy(createdMilliseconds = 1)
         val sessionJSON = """{"data":{"id":"ses_sheet","projectID":"prj","title":"Sheet","time":{"created":1,"updated":100000},"location":{"directory":"/work/app"}}}"""
         val modelJSON = """"model":{"id":"fixture-model","providerID":"fixture"}"""
         val eightUsersThenPos9AssistantJSON = (
@@ -257,7 +258,7 @@ class SessionSheetTests {
                     initialTranscriptIsFresh = true,
                     items = openItems,
                     earlierHistory = State.EarlierHistory.Exhausted,
-                    contextUsage = OpenCodeContextUsage(tokens = 1_560, model = model),
+                    contextUsage = OpenCodeContextUsage(tokens = 1_560, model = model, breakdown = OpenCodeTokenBreakdown(1000, 200, 50, 300, 10)),
                 ).adoptServerModel(null)
             }
             store.receive(Action.AcceptedTranscriptUpdated(session.id, openItems))
@@ -313,7 +314,7 @@ class SessionSheetTests {
                 it.copy(nextRefreshID = 3, refresh = State.Refresh(id = 3, reason = RefreshReason.Settlement(messageID = "msg_a2")))
             }
             store.receive(Action.RefreshResponse::class) {
-                it.copy(refresh = null, contextUsage = OpenCodeContextUsage(tokens = 7_500, model = model), contextNeedsRead = false)
+                it.copy(refresh = null, contextUsage = OpenCodeContextUsage(tokens = 7_500, model = model, breakdown = OpenCodeTokenBreakdown(6000, 800, 200, 500, 0)), contextNeedsRead = false)
             }
             store.receive(Action.AcceptedTranscriptUpdated(session.id, settledItems))
             assertEquals(1, fixture.requests.count { it.path == "/api/session/ses_sheet/message/msg_a2" })
@@ -329,7 +330,7 @@ class SessionSheetTests {
             }
             store.receive(Action.RefreshResponse::class) { it.copy(refresh = null, items = inconclusiveItems) }
             store.receive(Action.AcceptedTranscriptUpdated(session.id, inconclusiveItems))
-            assertEquals(OpenCodeContextUsage(tokens = 7_500, model = model), store.state.contextUsage)
+            assertEquals(OpenCodeContextUsage(tokens = 7_500, model = model, breakdown = OpenCodeTokenBreakdown(6000, 800, 200, 500, 0)), store.state.contextUsage)
         } finally {
             fixture.close()
         }

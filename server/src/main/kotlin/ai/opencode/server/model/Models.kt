@@ -246,6 +246,7 @@ data class OpenCodeSession(
     val firstPrompt: String? = null,
     /** When the session was archived (`time.archived`); null while it isn't. */
     val archivedMilliseconds: Long? = null,
+    val createdMilliseconds: Long? = null,
 ) {
     /** What every surface calls this session: the server's title, else its first prompt ([SessionTitle.display]). */
     val title: String get() = SessionTitle.display(serverTitle, firstPrompt)
@@ -255,7 +256,13 @@ data class OpenCodeSession(
 }
 
 /** The context window the session's latest reply filled, as the TUI measures it. */
-data class OpenCodeContextUsage(val tokens: Int, val model: OpenCodeModelRef)
+data class OpenCodeContextUsage(val tokens: Int, val model: OpenCodeModelRef, val breakdown: OpenCodeTokenBreakdown? = null)
+
+/** The parts of [OpenCodeContextUsage.tokens]. */
+data class OpenCodeTokenBreakdown(val input: Int, val output: Int, val reasoning: Int, val cacheRead: Int, val cacheWrite: Int)
+
+/** A session's message records, counted across its whole history. */
+data class OpenCodeMessageCounts(val total: Int, val user: Int, val assistant: Int)
 
 /** One read of the session's tail for context usage. */
 sealed interface OpenCodeContextReading {

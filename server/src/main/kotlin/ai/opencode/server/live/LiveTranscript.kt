@@ -16,6 +16,7 @@ import ai.opencode.server.internal.str
 import ai.opencode.server.model.OpenCodeCompaction
 import ai.opencode.server.model.OpenCodeContextReading
 import ai.opencode.server.model.OpenCodeContextUsage
+import ai.opencode.server.model.OpenCodeMessageCounts
 import ai.opencode.server.model.OpenCodeImageAttachment
 import ai.opencode.server.model.OpenCodeMediaReference
 import ai.opencode.server.model.OpenCodeJSONValue
@@ -493,6 +494,41 @@ internal suspend fun requestContextUsage(server: OpenCodeServer, sessionID: Stri
     return decodeContextUsage(data.data)
 }
 
+private const val COUNT_PAGE_LIMIT = 80
+private const val COUNT_MAX_PAGES = 100
+
+/** Pages through the whole history, reading only each message's type; null when it's too long to count. */
+internal suspend fun requestMessageCounts(server: OpenCodeServer, sessionID: String): OpenCodeMessageCounts? {
+    var cursor: String? = null
+    var total = 0
+    var user = 0
+    var assistant = 0
+    repeat(COUNT_MAX_PAGES) {
+        val data = perform(
+            "/api/session/$sessionID/message",
+            query = listOf("limit" to "$COUNT_PAGE_LIMIT", cursor?.let { "cursor" to it } ?: ("order" to "desc")),
+            timeout = 20.seconds,
+            server = server,
+        )
+        val page = withContext(Dispatchers.Default) { decodeMessageTypes(data.data) }
+        total += page.types.size
+        user += page.types.count { it == "user" }
+        assistant += page.types.count { it == "assistant" }
+        cursor = page.next
+        if (cursor == null || page.types.size < COUNT_PAGE_LIMIT) return OpenCodeMessageCounts(total, user, assistant)
+    }
+    return null
+}
+
+internal class MessageTypes(val types: List<String>, val next: String?)
+
+internal fun decodeMessageTypes(data: ByteArray): MessageTypes = decoded(data, "transcript") { element ->
+    val o = element.obj()
+    val types = o.req("data") { d -> d.list { m -> m.obj().req("type") { it.str() } } }
+    val cursor = o.opt("cursor") { WireJson.decodeFromJsonElement(CursorPayload.serializer(), it) }
+    MessageTypes(types, cursor?.next)
+}
+
 /**
  * Newest first. Mirrors the TUI's `lastAssistantWithUsage`: the first assistant with usage,
  * unless a completed compaction comes first. A full window without either says nothing; a
@@ -526,7 +562,7 @@ internal fun decodeContextUsage(data: ByteArray): OpenCodeContextReading {
         val model = message.model ?: continue
         val total = tokens.total
         if (total <= 0) return OpenCodeContextReading.Empty
-        return OpenCodeContextReading.Measured(OpenCodeContextUsage(total, model))
+        return OpenCodeContextReading.Measured(OpenCodeContextUsage(total, model, tokens.breakdown))
     }
     return if (next == null) OpenCodeContextReading.Empty else OpenCodeContextReading.Inconclusive
 }
@@ -539,7 +575,7 @@ private fun contextUsage(payload: MessagesPayload): OpenCodeContextReading {
         val model = message.model?.ref ?: continue
         val total = tokens.total
         if (total <= 0) return OpenCodeContextReading.Empty
-        return OpenCodeContextReading.Measured(OpenCodeContextUsage(total, model))
+        return OpenCodeContextReading.Measured(OpenCodeContextUsage(total, model, tokens.breakdown))
     }
     val reachedHistoryStart = payload.data.size <= CONTEXT_USAGE_MESSAGE_LIMIT && payload.cursor?.next == null
     return if (reachedHistoryStart) OpenCodeContextReading.Empty else OpenCodeContextReading.Inconclusive

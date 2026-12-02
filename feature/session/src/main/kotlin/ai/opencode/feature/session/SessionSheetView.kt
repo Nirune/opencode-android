@@ -1,5 +1,16 @@
 package ai.opencode.feature.session
 
+import java.time.format.FormatStyle
+import java.time.format.DateTimeFormatter
+import java.time.ZoneId
+import java.time.Instant
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.draw.rotate
+import androidx.compose.animation.animateContentSize
+import ai.opencode.core.motion.MotionRole
+import ai.opencode.server.model.OpenCodeMessageCounts
 import androidx.annotation.StringRes
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.ui.OpenCodeTextField
@@ -273,7 +284,7 @@ private fun SessionSheetContent(
     ) {
         Hero(state, details, context, statusOrb, onRename = { sheet.send(SessionSheetFeature.Action.RenameTapped(details.session?.let { if (it.isUntitled) "" else it.title }.orEmpty())) })
         Tiles(state, isListRow, context, details.session?.title, sheet::send)
-        DetailsCard(details, onModelTapped, providerIcon)
+        DetailsCard(state, details, onModelTapped, providerIcon, sheet::send)
         MediaCard(onMediaTapped)
         if (isListRow) {
             DeleteRow(enabled = state.operation == null) { sheet.send(SessionSheetFeature.Action.DeleteTapped) }
@@ -354,7 +365,7 @@ fun SessionSheetPrewarm(
                     AgentActivityGlyph(AgentActivitySource.Subagent(SubagentActivity(sessionID = null, phase = SubagentActivity.Phase.idle)), size = size)
                 }, onRename = { })
                 2 -> Tiles(warm.state, isListRow = true, warm.context, title = null, send = { })
-                3 -> DetailsCard(warm.details, onModelTapped = { }, providerIcon)
+                3 -> DetailsCard(warm.state, warm.details, onModelTapped = { }, providerIcon, send = { })
                 else -> {
                     MediaCard { }
                     DeleteRow(enabled = true) { }
@@ -705,11 +716,22 @@ private fun cardFill(): Color {
 private val cardShape = RoundedCornerShape(OpenCodeRadius.card)
 
 @Composable
-private fun DetailsCard(details: SessionSheetDetails, onModelTapped: () -> Unit, providerIcon: (@Composable (String, String?, Dp) -> Unit)?) {
-    Column(Modifier.fillMaxWidth().background(cardFill(), cardShape).openCodeHairline(cardShape)) {
+private fun DetailsCard(
+    state: SessionSheetFeature.State,
+    details: SessionSheetDetails,
+    onModelTapped: () -> Unit,
+    providerIcon: (@Composable (String, String?, Dp) -> Unit)?,
+    send: (SessionSheetFeature.Action) -> Unit,
+) {
+    val resize = Modifier.animateContentSize(MotionRole.Layout.animation(reduceMotion = rememberReduceMotion()))
+    Column(Modifier.fillMaxWidth().background(cardFill(), cardShape).openCodeHairline(cardShape).then(resize)) {
         ModelRow(details, onModelTapped, providerIcon)
         HorizontalDivider(Modifier.padding(start = 16.dp))
-        ContextRow(details)
+        ContextRow(details, state.showsContextDetails) { send(SessionSheetFeature.Action.ContextTapped) }
+        if (state.showsContextDetails) {
+            LaunchedEffect(state.sessionID) { send(SessionSheetFeature.Action.ContextDetailsShown) }
+            ContextDetails(details, state.messageCounts)
+        }
         HorizontalDivider(Modifier.padding(start = 16.dp))
         CostRow(details)
     }
@@ -773,7 +795,7 @@ private fun ModelRow(details: SessionSheetDetails, onModelTapped: () -> Unit, pr
 }
 
 @Composable
-private fun ContextRow(details: SessionSheetDetails) {
+private fun ContextRow(details: SessionSheetDetails, isExpanded: Boolean, onClick: () -> Unit) {
     val usage = details.contextUsage
     val alignment = if (isAccessibilitySize) RollingNumberAlignment.Start else RollingNumberAlignment.End
     val ringSize = with(LocalDensity.current) { (16 * fontScale).dp }
@@ -781,11 +803,17 @@ private fun ContextRow(details: SessionSheetDetails) {
     val unknownValue = stringResource(R.string.session_sheet_unknown_description)
     DetailRow(
         contextLabel,
-        Modifier.testTag("session-sheet-context").clearAndSetSemantics {
-            contentDescription = contextLabel
-            stateDescription = usage?.let { SessionContextText.accessibilityValue(it.tokens, details.contextLimit) } ?: unknownValue
-        },
+        Modifier
+            .testTag("session-sheet-context")
+            .clickable(role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics {
+                contentDescription = contextLabel
+                stateDescription = usage?.let { SessionContextText.accessibilityValue(it.tokens, details.contextLimit) } ?: unknownValue
+                role = Role.Button
+                if (isExpanded) collapse { onClick(); true } else expand { onClick(); true }
+            },
     ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
         val fraction = details.contextFraction
         when {
             fraction != null -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -794,6 +822,56 @@ private fun ContextRow(details: SessionSheetDetails) {
             }
             usage != null -> RollingNumber(stringResource(R.string.session_sheet_context_tokens, NumberFormat.getIntegerInstance(appFormattingLocale()).format(usage.tokens)), style = OpenCodeTextStyles.callout, alignment = alignment)
             else -> Text("—", style = OpenCodeTextStyles.callout, color = OpenCodeTheme.colors.secondaryText)
+        }
+            OpenCodeIcon(
+                SFSymbol.ChevronRight,
+                contentDescription = null,
+                modifier = Modifier.rotate(if (isExpanded) 90f else 0f),
+                size = 16.dp,
+                tint = OpenCodeTheme.colors.tertiaryText,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ContextDetails(details: SessionSheetDetails, counts: OpenCodeMessageCounts?) {
+    val locale = appFormattingLocale()
+    val numbers = NumberFormat.getIntegerInstance(locale)
+    val dates = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale).withZone(ZoneId.systemDefault())
+    val usage = details.contextUsage
+    val breakdown = usage?.breakdown
+    fun number(value: Int?) = value?.let { numbers.format(it) }
+    val rows = listOf(
+        R.string.session_sheet_provider to (usage?.model ?: details.currentModel)?.providerID,
+        R.string.session_sheet_model to details.currentModelName,
+        R.string.session_sheet_context_limit to number(details.contextLimit),
+        R.string.session_sheet_total_tokens to number(usage?.tokens),
+        R.string.session_sheet_input_tokens to number(breakdown?.input),
+        R.string.session_sheet_output_tokens to number(breakdown?.output),
+        R.string.session_sheet_reasoning_tokens to number(breakdown?.reasoning),
+        R.string.session_sheet_cache_tokens to breakdown?.let { "${numbers.format(it.cacheRead)} / ${numbers.format(it.cacheWrite)}" },
+        R.string.session_sheet_messages to number(counts?.total),
+        R.string.session_sheet_user_messages to number(counts?.user),
+        R.string.session_sheet_assistant_messages to number(counts?.assistant),
+        R.string.session_sheet_created to details.session?.createdMilliseconds?.let { dates.format(Instant.ofEpochMilli(it)) },
+        R.string.session_sheet_last_activity to details.session?.updatedAt?.let { dates.format(it) },
+    )
+    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("session-sheet-context-details")) {
+        for ((label, value) in rows) {
+            Row(
+                Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(horizontal = 16.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Text(stringResource(label), style = OpenCodeTextStyles.footnote, color = OpenCodeTheme.colors.secondaryText)
+                Text(
+                    value ?: "—",
+                    style = OpenCodeTextStyles.footnote,
+                    color = OpenCodeTheme.colors.text,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }

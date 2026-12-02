@@ -18,6 +18,7 @@ import ai.opencode.server.OpenCodeClient
 import ai.opencode.server.OpenCodeClientError
 import ai.opencode.server.OpenCodeServer
 import ai.opencode.server.model.OpenCodeExportFormat
+import ai.opencode.server.model.OpenCodeMessageCounts
 import ai.opencode.server.model.OpenCodeModelRef
 import ai.opencode.server.model.OpenCodeSession
 import ai.opencode.server.model.SessionTitle
@@ -47,6 +48,8 @@ class SessionSheetFeature : Reducer<SessionSheetFeature.State, SessionSheetFeatu
         val autoRenameFailed: Boolean = false,
         /** The composer's pick waiting for the next send: compaction applies it first, as the TUI does. */
         val pendingModel: OpenCodeModelRef? = null,
+        val showsContextDetails: Boolean = false,
+        val messageCounts: OpenCodeMessageCounts? = null,
     )
 
     sealed interface Operation {
@@ -88,6 +91,10 @@ class SessionSheetFeature : Reducer<SessionSheetFeature.State, SessionSheetFeatu
         /** The share sheet closed: the written file is removed. */
         data object ExportDismissed : Action
         data object CopySessionIDTapped : Action
+        data object ContextTapped : Action
+        /** The context details came on screen: the message counts are read again. */
+        data object ContextDetailsShown : Action
+        data class MessageCountsLoaded(val counts: OpenCodeMessageCounts?, val sessionID: String) : Action
         data object PinTapped : Action
         data object ReadTapped : Action
         data object MuteTapped : Action
@@ -108,7 +115,7 @@ class SessionSheetFeature : Reducer<SessionSheetFeature.State, SessionSheetFeatu
         data object DeleteSession : Delegate
     }
 
-    private enum class CancelID { AutoRenameFailure }
+    private enum class CancelID { AutoRenameFailure, MessageCounts }
 
     override fun reduce(state: State, action: Action): Reduced<State, Action> {
         val haptics = dependency(HapticsClient)
@@ -273,6 +280,28 @@ class SessionSheetFeature : Reducer<SessionSheetFeature.State, SessionSheetFeatu
                 val sessionID = state.sessionID
                 val pasteboard = dependency(PasteboardClient)
                 Reduced(state, Effect.run { pasteboard.setString(sessionID) })
+            }
+
+            Action.ContextTapped -> {
+                haptics.play(Haptic.tap)
+                Reduced(state.copy(showsContextDetails = !state.showsContextDetails))
+            }
+
+            Action.ContextDetailsShown -> {
+                val client = dependency(OpenCodeClient)
+                val (server, sessionID) = state.server to state.sessionID
+                Reduced(
+                    state,
+                    Effect.run<Action> { send ->
+                        val counts = try { client.messageCounts(server, sessionID) } catch (_: OpenCodeClientError) { null }
+                        send(Action.MessageCountsLoaded(counts, sessionID))
+                    }.cancellable(CancelID.MessageCounts, cancelInFlight = true),
+                )
+            }
+
+            is Action.MessageCountsLoaded -> {
+                if (action.sessionID != state.sessionID) return Reduced(state)
+                Reduced(state.copy(messageCounts = action.counts ?: state.messageCounts))
             }
 
             Action.PinTapped -> Reduced(state, Effect.send(Action.Delegate(Delegate.TogglePin)))

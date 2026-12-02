@@ -14,6 +14,7 @@ import ai.opencode.server.internal.opt
 import ai.opencode.server.internal.req
 import ai.opencode.server.internal.str
 import ai.opencode.server.internal.stringMap
+import ai.opencode.server.model.OpenCodeTokenBreakdown
 import ai.opencode.server.model.OpenCodeImageAttachment
 import ai.opencode.server.model.OpenCodeJob
 import ai.opencode.server.model.OpenCodeJSONValue
@@ -244,6 +245,7 @@ internal data class ModelInfoPayload(
 @Serializable
 internal data class TimePayload(
     val updated: Double,
+    val created: Double? = null,
     val idle: Long? = null,
     val viewed: Long? = null,
     /** Set (epoch milliseconds) while the session is archived. */
@@ -372,6 +374,9 @@ internal data class TokensPayload(val input: Double, val output: Double, val rea
     data class Cache(val read: Double, val write: Double)
 
     val total: Int get() = (input + output + reasoning + cache.read + cache.write).toInt()
+
+    val breakdown: OpenCodeTokenBreakdown
+        get() = OpenCodeTokenBreakdown(input.toInt(), output.toInt(), reasoning.toInt(), cache.read.toInt(), cache.write.toInt())
 }
 
 @Serializable

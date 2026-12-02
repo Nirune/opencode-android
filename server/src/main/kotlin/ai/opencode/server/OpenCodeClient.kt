@@ -18,6 +18,7 @@ import ai.opencode.server.live.requestCommands
 import ai.opencode.server.live.requestCompactSession
 import ai.opencode.server.live.requestCompleteIntegrationOAuth
 import ai.opencode.server.live.requestContextUsage
+import ai.opencode.server.live.requestMessageCounts
 import ai.opencode.server.live.requestCreateSession
 import ai.opencode.server.live.requestDeleteSession
 import ai.opencode.server.live.requestExportSession
@@ -83,6 +84,7 @@ import ai.opencode.server.model.OpenCodeAutocompleteFile
 import ai.opencode.server.model.OpenCodeAutocompleteMentions
 import ai.opencode.server.model.OpenCodeAutocompleteSkill
 import ai.opencode.server.model.OpenCodeContextReading
+import ai.opencode.server.model.OpenCodeMessageCounts
 import ai.opencode.server.model.OpenCodeDelivery
 import ai.opencode.server.model.OpenCodeDirectoryListing
 import ai.opencode.server.model.OpenCodeFileReference
@@ -198,6 +200,8 @@ data class OpenCodeClient(
     val viewSession: suspend (server: OpenCodeServer, sessionID: String, idle: Long) -> Unit,
     /** Reads the session's newest messages for the context the last reply filled. */
     val contextUsage: suspend (server: OpenCodeServer, sessionID: String) -> OpenCodeContextReading,
+    /** Counts the session's messages by reading its whole history; null when it's too long. */
+    val messageCounts: suspend (server: OpenCodeServer, sessionID: String) -> OpenCodeMessageCounts?,
     val renameSession: suspend (server: OpenCodeServer, sessionID: String, title: String) -> Unit,
     /** Moves the session to another folder on the computer (`POST …/move`), at once when its own folder is gone. */
     val moveSession: suspend (server: OpenCodeServer, sessionID: String, directory: String) -> Unit,
@@ -328,6 +332,7 @@ data class OpenCodeClient(
             moveToBackground = ::requestMoveToBackground,
             viewSession = ::requestViewSession,
             contextUsage = ::requestContextUsage,
+            messageCounts = ::requestMessageCounts,
             renameSession = ::requestRenameSession,
             moveSession = ::requestMoveSession,
             archiveSession = ::requestArchiveSession,
@@ -410,6 +415,7 @@ data class OpenCodeClient(
                     moveToBackground = { _, _ -> },
                     viewSession = { _, _, _ -> unimplemented("viewSession") },
                     contextUsage = { _, _ -> OpenCodeContextReading.Inconclusive },
+                    messageCounts = { _, _ -> null },
                     renameSession = { _, _, _ -> unimplemented("renameSession") },
                     moveSession = { _, _, _ -> throw OpenCodeClientError("Unstubbed") },
                     archiveSession = { _, _ -> unimplemented("archiveSession") },
