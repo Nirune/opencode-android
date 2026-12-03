@@ -825,7 +825,8 @@ class ComposerAutocompleteTextBridge {
         AutocompleteItem.Kind.Agent -> SpanStyle(color = colors.syntaxType)
         AutocompleteItem.Kind.File -> SpanStyle(color = colors.syntaxNumber)
         AutocompleteItem.Kind.Session -> SpanStyle(color = colors.secondaryText, fontWeight = FontWeight.Medium)
-        else -> null
+        AutocompleteItem.Kind.Command, AutocompleteItem.Kind.Skill -> SpanStyle(color = colors.syntaxKeyword)
+        AutocompleteItem.Kind.Empty -> null
     }
 
     private inline fun applyStyling(styling: AutocompleteTextStyling, length: Int, addStyle: (SpanStyle, Int, Int) -> Unit) {
