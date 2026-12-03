@@ -56,9 +56,9 @@ class ThemePaletteTests {
         store.send(HomeSettingsFeature.Action.ReturnKeySendsChanged(true))
         assertTrue(shared.get(SharedKeys.returnKeySends))
 
-        assertFalse(shared.get(SharedKeys.showThinking))
-        store.send(HomeSettingsFeature.Action.ShowThinkingChanged(true))
         assertTrue(shared.get(SharedKeys.showThinking))
+        store.send(HomeSettingsFeature.Action.ShowThinkingChanged(false))
+        assertFalse(shared.get(SharedKeys.showThinking))
 
         assertEquals(TranscriptVerbosity.Low, shared.get(SharedKeys.transcriptVerbosity))
         store.send(HomeSettingsFeature.Action.TranscriptVerbosityChanged(TranscriptVerbosity.High))
