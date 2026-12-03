@@ -181,13 +181,15 @@ private val ThinkingAnimation.titleRes: Int
         ThinkingAnimation.Shimmer -> R.string.settings_appearance_thinking_shimmer
         ThinkingAnimation.Pixel -> R.string.settings_appearance_thinking_pixel
         ThinkingAnimation.Lightbulb -> R.string.settings_appearance_thinking_lightbulb
+        ThinkingAnimation.Brain -> R.string.settings_appearance_thinking_brain
+        ThinkingAnimation.Star -> R.string.settings_appearance_thinking_star
     }
 
-/** The chosen animation at work; the lightbulb also finishes now and then to show it lit. */
+/** The chosen animation at work; those with a lit finish also finish now and then. */
 @Composable
 private fun ThinkingPreview(animation: ThinkingAnimation) {
     var streaming by remember(animation) { mutableStateOf(true) }
-    if (animation == ThinkingAnimation.Lightbulb) {
+    if (animation != ThinkingAnimation.Shimmer && animation != ThinkingAnimation.Pixel) {
         LaunchedEffect(animation) {
             while (true) {
                 delay(ThinkingPreviewRunMillis)

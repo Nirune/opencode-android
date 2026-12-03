@@ -30,23 +30,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.sin
 
 /**
  * The label of a Thinking row in the chosen [animation]. It moves only while [streaming]; the
- * infinite transitions exist only then, so a finished row keeps nothing running. The lightbulb
- * stays lit once reasoning ends, and lights up with a pop when it ends while the row is on screen.
+ * infinite transitions exist only then, so a finished row keeps nothing running. The lightbulb,
+ * brain and star stay lit once reasoning ends, and pop when it ends while the row is on screen.
  */
 @Composable
 fun ThinkingLabel(title: String, streaming: Boolean, animation: ThinkingAnimation, style: TextStyle) {
@@ -63,6 +69,14 @@ fun ThinkingLabel(title: String, streaming: Boolean, animation: ThinkingAnimatio
             }
             ThinkingAnimation.Lightbulb -> {
                 Lightbulb(streaming, moves)
+                LabelText(title, style, shimmers = moves)
+            }
+            ThinkingAnimation.Brain -> {
+                Brain(streaming, moves)
+                LabelText(title, style, shimmers = moves)
+            }
+            ThinkingAnimation.Star -> {
+                Star(streaming, moves)
                 LabelText(title, style, shimmers = moves)
             }
         }
@@ -177,32 +191,16 @@ private fun Lightbulb(streaming: Boolean, moves: Boolean) {
     val glass = remember { PathParser().parsePathString(BulbGlass).toPath() }
     val body = remember { PathParser().parsePathString(BulbBody).toPath() }
     val rays = remember { BulbRays.map { PathParser().parsePathString(it).toPath() } }
-    // How far the pop has come; 1 is at rest.
-    val idea = remember { Animatable(if (moves) 0f else 1f) }
-    val wasThinking = remember { booleanArrayOf(false) }
-    LaunchedEffect(moves) {
-        if (moves) {
-            wasThinking[0] = true
-            idea.snapTo(0f)
-        } else if (wasThinking[0]) {
-            wasThinking[0] = false
-            idea.animateTo(1f, tween(IdeaMillis, easing = LinearEasing))
-        }
-    }
+    val idea = rememberFinishPop(moves)
     val cycle = if (moves) rememberCycle(RayMillis, "ThinkingRays") else null
     Canvas(Modifier.size(18.dp)) {
-        scale(size.width / BulbViewport, pivot = Offset.Zero) {
+        scale(size.width / IconViewport, pivot = Offset.Zero) {
             val stroke = Stroke(width = 1.6f, cap = StrokeCap.Round, join = StrokeJoin.Round)
             val t = idea.value
             val lit = if (streaming) 0f else (t / 0.2f).coerceAtMost(1f)
             if (lit > 0f) {
                 drawPath(body, light, alpha = lit)
-                val grow = when {
-                    t >= 0.7f -> 1f
-                    t < 0.4f -> 0.6f + 0.55f * (t / 0.4f)
-                    else -> 1.15f - 0.15f * ((t - 0.4f) / 0.3f)
-                }
-                scale(grow, pivot = Offset(12f, 9f)) {
+                scale(popScale(t), pivot = Offset(12f, 9f)) {
                     rays.forEach { drawPath(it, light, alpha = lit, style = stroke) }
                 }
             }
@@ -215,6 +213,97 @@ private fun Lightbulb(streaming: Boolean, moves: Boolean) {
             drawPath(glass, line, style = stroke)
         }
     }
+}
+
+/** A brain whose halves light in turn while it [moves], filled in once reasoning ends. */
+@Composable
+private fun Brain(streaming: Boolean, moves: Boolean) {
+    val line = OpenCodeTheme.colors.secondaryText
+    val light = OpenCodeTheme.colors.accent
+    val halves = remember { BrainHalves.map { PathParser().parsePathString(it).toPath() } }
+    val folds = remember { PathParser().parsePathString(BrainFolds).toPath() }
+    val seam = remember { PathParser().parsePathString(BrainSeam).toPath() }
+    val idea = rememberFinishPop(moves)
+    val cycle = if (moves) rememberCycle(BrainMillis, "ThinkingBrain") else null
+    // Offscreen, so the lit brain's folds can be cleared out of its fill.
+    Canvas(Modifier.size(18.dp).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
+        scale(size.width / IconViewport, pivot = Offset.Zero) {
+            val stroke = Stroke(width = 1.6f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val t = idea.value
+            val lit = if (streaming) 0f else (t / 0.2f).coerceAtMost(1f)
+            if (lit > 0f) {
+                scale(popScale(t), pivot = Offset(12f, 12f)) {
+                    halves.forEach {
+                        drawPath(it, light, alpha = lit)
+                        drawPath(it, light, alpha = lit, style = stroke)
+                    }
+                    drawPath(folds, Color.Black, alpha = lit, style = stroke, blendMode = BlendMode.DstOut)
+                    drawPath(seam, Color.Black, alpha = lit, style = stroke, blendMode = BlendMode.DstOut)
+                }
+            }
+            if (cycle != null) {
+                halves.forEachIndexed { index, half ->
+                    val phase = (cycle.value + index * 0.5f) % 1f
+                    if (phase < 0.5f) drawPath(half, light, alpha = BrainGlow * sin(phase * 2 * PI).toFloat())
+                }
+            }
+            if (lit < 1f) {
+                halves.forEach { drawPath(it, line, alpha = 1f - lit, style = stroke) }
+                drawPath(folds, line, alpha = 1f - lit, style = stroke)
+            }
+        }
+    }
+}
+
+/** A star that turns and swells while it [moves], lighting up and dimming with it, lit once reasoning ends. */
+@Composable
+private fun Star(streaming: Boolean, moves: Boolean) {
+    val dim = OpenCodeTheme.colors.secondaryText.copy(alpha = StarDimAlpha)
+    val light = OpenCodeTheme.colors.accent
+    val star = remember { PathParser().parsePathString(StarShape).toPath() }
+    val idea = rememberFinishPop(moves)
+    val cycle = if (moves) rememberCycle(StarMillis, "ThinkingStar") else null
+    Canvas(Modifier.size(18.dp)) {
+        scale(size.width / IconViewport, pivot = Offset.Zero) {
+            val centre = Offset(12f, 12f)
+            if (cycle != null) {
+                val glow = sin(cycle.value * PI).toFloat()
+                rotate(180f * cycle.value, pivot = centre) {
+                    scale(StarMinScale + (1f - StarMinScale) * glow, pivot = centre) {
+                        drawPath(star, lerp(dim, light, glow))
+                    }
+                }
+            } else {
+                scale(if (streaming) 1f else popScale(idea.value), pivot = centre) {
+                    drawPath(star, if (streaming) dim else light)
+                }
+            }
+        }
+    }
+}
+
+/** How far the pop at the end of reasoning has come; 1 is at rest. */
+@Composable
+private fun rememberFinishPop(moves: Boolean): State<Float> {
+    val pop = remember { Animatable(if (moves) 0f else 1f) }
+    val wasThinking = remember { booleanArrayOf(false) }
+    LaunchedEffect(moves) {
+        if (moves) {
+            wasThinking[0] = true
+            pop.snapTo(0f)
+        } else if (wasThinking[0]) {
+            wasThinking[0] = false
+            pop.animateTo(1f, tween(IdeaMillis, easing = LinearEasing))
+        }
+    }
+    return pop.asState()
+}
+
+/** Grows past full size and settles, over a pop from 0 to 1. */
+private fun popScale(t: Float): Float = when {
+    t >= 0.7f -> 1f
+    t < 0.4f -> 0.6f + 0.55f * (t / 0.4f)
+    else -> 1.15f - 0.15f * ((t - 0.4f) / 0.3f)
 }
 
 /** Rises from [floor] to 1 by [peak] of a cycle, then falls back over the rest. */
@@ -238,9 +327,24 @@ private val PixelOrder = intArrayOf(0, 1, 2, 7, 0, 3, 6, 5, 4)
 
 private const val RayMillis = 1_000
 private const val IdeaMillis = 600
-private const val BulbViewport = 24f
+private const val IconViewport = 24f
 private const val BulbBody = "M12 3a6 6 0 0 0-3.6 10.8c.5.4.6 1 .6 1.7v.5h6v-.5c0-.7.1-1.3.6-1.7A6 6 0 0 0 12 3Z"
 private const val BulbGlass = "M9 18h6M10 21h4$BulbBody"
 private val BulbRays = listOf("M12 .2v1.2", "M20 3.5l-1 1", "M23 9.5h-1.6", "M4 3.5l1 1", "M1 9.5h1.6")
 /** Clockwise from the left, as shares of a cycle. */
 private val BulbRayDelays = floatArrayOf(0.4f, 0.6f, 0.8f, 0.2f, 0f)
+
+private const val BrainMillis = 1_200
+private const val BrainGlow = 0.8f
+/** Lucide's `brain` icon (ISC, `assets/licenses/Lucide-ISC.txt`). */
+private val BrainHalves = listOf(
+    "M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z",
+    "M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z",
+)
+private const val BrainFolds = "M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"
+private const val BrainSeam = "M12 5v13"
+
+private const val StarMillis = 1_600
+private const val StarMinScale = 0.55f
+private const val StarDimAlpha = 0.45f
+private const val StarShape = "M12 2Q13.5 10.5 22 12Q13.5 13.5 12 22Q10.5 13.5 2 12Q10.5 10.5 12 2Z"

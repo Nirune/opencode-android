@@ -9,6 +9,8 @@
     <string name="settings_appearance_thinking_shimmer">Shimmer</string>
     <string name="settings_appearance_thinking_pixel">Pixel</string>
     <string name="settings_appearance_thinking_lightbulb">Lightbulb</string>
+    <string name="settings_appearance_thinking_brain">Brain</string>
+    <string name="settings_appearance_thinking_star">Star</string>
 
     <!-- Appearance › Themes -->
     <string name="settings_themes_title">Themes</string>
