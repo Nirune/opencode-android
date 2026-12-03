@@ -5,7 +5,8 @@ enum class ThinkingAnimation(val rawValue: String) {
     Pixel("pixel"),
     Lightbulb("lightbulb"),
     Brain("brain"),
-    Star("star");
+    Star("star"),
+    Spark("spark");
 
     companion object {
         fun of(rawValue: String): ThinkingAnimation = entries.firstOrNull { it.rawValue == rawValue } ?: Shimmer

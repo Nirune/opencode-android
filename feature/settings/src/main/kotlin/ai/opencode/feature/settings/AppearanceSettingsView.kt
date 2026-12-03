@@ -183,6 +183,7 @@ private val ThinkingAnimation.titleRes: Int
         ThinkingAnimation.Lightbulb -> R.string.settings_appearance_thinking_lightbulb
         ThinkingAnimation.Brain -> R.string.settings_appearance_thinking_brain
         ThinkingAnimation.Star -> R.string.settings_appearance_thinking_star
+        ThinkingAnimation.Spark -> R.string.settings_appearance_thinking_spark
     }
 
 /** The chosen animation at work; those with a lit finish also finish now and then. */

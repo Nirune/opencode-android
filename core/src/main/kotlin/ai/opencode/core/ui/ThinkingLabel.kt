@@ -1,5 +1,6 @@
 package ai.opencode.core.ui
 
+import ai.opencode.core.R
 import ai.opencode.core.motion.rememberReduceMotion
 import ai.opencode.core.sharing.ThinkingAnimation
 import androidx.compose.animation.core.Animatable
@@ -28,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -44,15 +46,20 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.sin
+import kotlin.random.Random
+import kotlinx.coroutines.delay
 
 /**
  * The label of a Thinking row in the chosen [animation]. It moves only while [streaming]; the
  * infinite transitions exist only then, so a finished row keeps nothing running. The lightbulb,
- * brain and star stay lit once reasoning ends, and pop when it ends while the row is on screen.
+ * brain, star and spark stay lit once reasoning ends, and pop when it ends while the row is on
+ * screen. The spark also trades [title] for a changing word while it moves.
  */
 @Composable
 fun ThinkingLabel(title: String, streaming: Boolean, animation: ThinkingAnimation, style: TextStyle) {
@@ -78,6 +85,10 @@ fun ThinkingLabel(title: String, streaming: Boolean, animation: ThinkingAnimatio
             ThinkingAnimation.Star -> {
                 Star(streaming, moves)
                 LabelText(title, style, shimmers = moves)
+            }
+            ThinkingAnimation.Spark -> {
+                Spark(streaming, moves)
+                if (moves) SparkWords(style) else LabelText(title, style, shimmers = false)
             }
         }
     }
@@ -282,6 +293,58 @@ private fun Star(streaming: Boolean, moves: Boolean) {
     }
 }
 
+/** A dot that opens into a star and closes again while it [moves], left open and lit once reasoning ends. */
+@Composable
+private fun Spark(streaming: Boolean, moves: Boolean) {
+    val dim = OpenCodeTheme.colors.secondaryText.copy(alpha = StarDimAlpha)
+    val light = OpenCodeTheme.colors.accent
+    val idea = rememberFinishPop(moves)
+    val cycle = if (moves) rememberCycle(SparkMillis, "ThinkingSpark") else null
+    Canvas(Modifier.size(18.dp)) {
+        scale(size.width / IconViewport, pivot = Offset.Zero) {
+            val centre = Offset(12f, 12f)
+            val frame = if (cycle != null) {
+                SparkSequence[(cycle.value * SparkSequence.size).toInt().coerceAtMost(SparkSequence.lastIndex)]
+            } else {
+                SparkFrames.lastIndex
+            }
+            val color = if (streaming && cycle == null) dim else light
+            val shape = SparkFrames[frame]
+            scale(if (streaming) 1f else popScale(idea.value), pivot = centre) {
+                if (shape.rays == 0) {
+                    drawCircle(color, radius = shape.length, center = centre)
+                } else {
+                    repeat(shape.rays) { index ->
+                        rotate(360f * index / shape.rays, pivot = centre) {
+                            drawLine(color, centre, Offset(12f, 12f - shape.length), strokeWidth = shape.width, cap = StrokeCap.Round)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A shimmering word that changes every few seconds, in a box as wide as the longest of them. */
+@Composable
+private fun SparkWords(style: TextStyle) {
+    val words = SparkWordIds.map { stringResource(it) }
+    var index by remember { mutableIntStateOf(Random.nextInt(SparkWordIds.size)) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(SparkWordMillis)
+            index = (index + 1) % SparkWordIds.size
+        }
+    }
+    Box {
+        words.forEach { Text(it, Modifier.alpha(0f).clearAndSetSemantics {}, style = style, maxLines = 1) }
+        LabelText(words[index], style, shimmers = true)
+    }
+}
+
+/** [rays] arms of [length] and [width]; with none, a dot of radius [length]. */
+private class SparkFrame(val rays: Int, val length: Float, val width: Float = 0f)
+
 /** How far the pop at the end of reasoning has come; 1 is at rest. */
 @Composable
 private fun rememberFinishPop(moves: Boolean): State<Float> {
@@ -348,3 +411,24 @@ private const val StarMillis = 1_600
 private const val StarMinScale = 0.55f
 private const val StarDimAlpha = 0.45f
 private const val StarShape = "M12 2Q13.5 10.5 22 12Q13.5 13.5 12 22Q10.5 13.5 2 12Q10.5 10.5 12 2Z"
+
+private const val SparkMillis = 1_400
+private const val SparkWordMillis = 2_500L
+private val SparkFrames = listOf(
+    SparkFrame(0, 2f),
+    SparkFrame(4, 6f, 2.2f),
+    SparkFrame(6, 7.5f, 1.8f),
+    SparkFrame(6, 9f, 2.8f),
+    SparkFrame(8, 9.5f, 2.2f),
+    SparkFrame(8, 10.5f, 3f),
+)
+/** Out to the widest frame and back. */
+private val SparkSequence = intArrayOf(0, 1, 2, 3, 4, 5, 4, 3, 2, 1)
+private val SparkWordIds = listOf(
+    R.string.core_thinking_word_pondering,
+    R.string.core_thinking_word_cooking,
+    R.string.core_thinking_word_noodling,
+    R.string.core_thinking_word_brewing,
+    R.string.core_thinking_word_puzzling,
+)
+

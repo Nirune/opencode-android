@@ -11,6 +11,7 @@
     <string name="settings_appearance_thinking_lightbulb">Lightbulb</string>
     <string name="settings_appearance_thinking_brain">Brain</string>
     <string name="settings_appearance_thinking_star">Star</string>
+    <string name="settings_appearance_thinking_spark">Spark</string>
 
     <!-- Appearance › Themes -->
     <string name="settings_themes_title">Themes</string>
