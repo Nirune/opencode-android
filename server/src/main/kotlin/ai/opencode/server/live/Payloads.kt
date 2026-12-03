@@ -1,5 +1,7 @@
 package ai.opencode.server.live
 
+import ai.opencode.core.sharing.SharedKeys
+import ai.opencode.core.sharing.shared
 import ai.opencode.core.strings.localized
 import ai.opencode.server.ConnectionRoute
 import ai.opencode.server.OpenCodeServer
@@ -24,11 +26,9 @@ import ai.opencode.server.model.OpenCodeModelRef
 import ai.opencode.server.model.OpenCodeProject
 import ai.opencode.server.model.OpenCodeProjectIcon
 import ai.opencode.server.model.OpenCodeShell
-import ai.opencode.server.model.OpenCodeToolBounds
 import ai.opencode.server.model.OpenCodeTranscriptFile
 import ai.opencode.server.model.PastedText
 import ai.opencode.server.model.ProjectMark
-import ai.opencode.server.model.bounded
 import ai.opencode.server.model.instantFromMillis
 import ai.opencode.server.model.trimmedWhitespace
 import kotlinx.serialization.KSerializer
@@ -539,13 +539,17 @@ internal data class ContentPartPayload(
             val c = element.obj()
             val type = c.req("type") { it.str() }
             return when (type) {
-                "text", "reasoning" -> ContentPartPayload(type, text = c.opt("text") { it.str()?.bounded(OpenCodeToolBounds.TEXT_LIMIT) })
+                "text" -> ContentPartPayload(type, text = c.opt("text") { it.str() })
                 "tool" -> ContentPartPayload(
                     type,
                     id = c.opt("id") { it.str() },
                     name = c.opt("name") { it.str() },
                     state = c.opt("state", ToolStatePayload::decode),
                     time = c.opt("time") { WireJson.decodeFromJsonElement(PartTime.serializer(), it) },
+                )
+                "reasoning" -> ContentPartPayload(
+                    type,
+                    text = if (shared(SharedKeys.showThinking).value) c.opt("text") { it.str() } else null,
                 )
                 else -> ContentPartPayload(type)
             }

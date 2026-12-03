@@ -732,10 +732,9 @@ internal class MessageRows(val messageID: String) {
         is OpenCodeTranscriptItem.UserImages -> item.id == images
         is OpenCodeTranscriptItem.UserFiles -> item.id == files
         is OpenCodeTranscriptItem.Tool -> item.call.messageID == messageID || item.id == messageID || item.id.startsWith(prefix)
-        is OpenCodeTranscriptItem.AssistantMarkdown, is OpenCodeTranscriptItem.Reasoning, is OpenCodeTranscriptItem.Info,
-        is OpenCodeTranscriptItem.Notice,
+        is OpenCodeTranscriptItem.AssistantMarkdown, is OpenCodeTranscriptItem.Info, is OpenCodeTranscriptItem.Notice,
         is OpenCodeTranscriptItem.SendFailure, is OpenCodeTranscriptItem.RunError, is OpenCodeTranscriptItem.RunRetry,
-        is OpenCodeTranscriptItem.Undone,
+        is OpenCodeTranscriptItem.Undone, is OpenCodeTranscriptItem.Reasoning,
         -> item.id == messageID || item.id.startsWith(prefix)
     }
 }

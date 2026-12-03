@@ -41,22 +41,6 @@ class EventBatcherTests {
         }
     }
 
-    @Test fun reasoningDeltasAccumulateAndEndCanUseThePrefix() = runTest {
-        val s = Stream(backgroundScope)
-        s.focused += "open"
-        s.batch("open", ReasoningStarted("m", 0), ReasoningDelta("m", 0, "Why"))
-        s.batch("open", ReasoningDelta("m", 0, " not"), ReasoningEnded("m", 0, ""))
-        assertEquals(
-            listOf(
-                ReasoningStarted("m", 0),
-                ReasoningDelta("m", 0, "Why", "Why"),
-                ReasoningDelta("m", 0, " not", "Why not"),
-                ReasoningEnded("m", 0, "Why not"),
-            ),
-            s.output,
-        )
-    }
-
     @Test fun oldestFocusedPartKeepsStreamingWith32OtherUnfinishedParts() = runTest {
         val s = Stream(backgroundScope)
         s.focused += "open"
@@ -94,6 +78,21 @@ class EventBatcherTests {
         s.batch("s", TextDelta("m", 0, " second"))
         // Home consumed the first batch before the detail existed; the queued one carries the prefix.
         assertEquals(TextDelta("m", 0, " second", "First second"), s.output.last())
+    }
+
+    @Test fun aStreamingThoughtCarriesItsPrefix() = runTest {
+        val s = Stream(backgroundScope)
+        s.batch("s", ReasoningStarted("m", 0), ReasoningDelta("m", 0, "First"))
+        s.batch("s", ReasoningDelta("m", 0, " second"), ReasoningEnded("m", 0, "First second"))
+        s.batch("s", ReasoningStarted("m", 1), ReasoningDelta("m", 1))
+        assertEquals(
+            listOf(
+                ReasoningStarted("m", 0), ReasoningDelta("m", 0, "First", "First"),
+                ReasoningDelta("m", 0, " second", "First second"), ReasoningEnded("m", 0, "First second"),
+                ReasoningStarted("m", 1), ReasoningDelta("m", 1),
+            ),
+            s.output,
+        )
     }
 
     @Test fun tooManyUnfinishedPartsIncludingDiscardedPrefixesEndsTheStream() = runTest {

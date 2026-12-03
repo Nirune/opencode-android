@@ -3,6 +3,7 @@ package ai.opencode.feature.transcript.rows
 import ai.opencode.core.motion.rememberReduceMotion
 import ai.opencode.core.sharing.SharedKeys
 import ai.opencode.core.sharing.ThinkingAnimation
+import ai.opencode.core.sharing.TranscriptVerbosity
 import ai.opencode.core.sharing.shared
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeTheme
@@ -52,8 +53,9 @@ internal fun ReasoningRow(entry: TranscriptEntry, item: OpenCodeTranscriptItem.R
     val context = LocalTranscriptRowContext.current
     val disclosure = context.disclosure
     val colors = OpenCodeTheme.colors
-    val expanded = disclosure.isOpen(TranscriptDisclosureState.Kind.Reasoning, id)
-    val toggle = { disclosure.toggle(TranscriptDisclosureState.Kind.Reasoning, id, entry.id, crossFades = true) }
+    val startsOpen = disclosure.verbosity == TranscriptVerbosity.High
+    val expanded = disclosure.isOpen(TranscriptDisclosureState.Kind.Reasoning, id, startsOpen)
+    val toggle = { disclosure.toggle(TranscriptDisclosureState.Kind.Reasoning, id, entry.id, crossFades = true, startsOpen = startsOpen) }
     val title = stringResource(R.string.transcript_thinking)
     val expandedLabel = stringResource(R.string.transcript_expanded)
     val collapsedLabel = stringResource(R.string.transcript_collapsed)

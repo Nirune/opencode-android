@@ -40,6 +40,18 @@ class TranscriptEntryTests {
     }
 
     @Test
+    fun thoughtsStayOutsideToolGroups() {
+        val items = listOf(
+            OpenCodeTranscriptItem.Reasoning("m-reasoning-0", "Look first."), tool("read"),
+            OpenCodeTranscriptItem.Reasoning("m-reasoning-1", "Now edit."),
+            OpenCodeTranscriptItem.AssistantMarkdown("answer", ""),
+        )
+        val entries = TranscriptEntry.build(items)
+        assertEquals(listOf("m-reasoning-0", "group-read", "m-reasoning-1", "answer"), entries.map { it.id })
+        assertEquals(2, TranscriptEntry.entryStart(2, items))
+    }
+
+    @Test
     fun groupsConsecutiveUserAndToolItems() {
         val items = listOf(
             OpenCodeTranscriptItem.UserImages("text-images", emptyList()),
@@ -60,7 +72,7 @@ class TranscriptEntryTests {
     }
 
     @Test
-    fun reasoningRowsStayOutOfCopyAndFollowTheShowToggle() {
+    fun reasoningRowsStayOutOfCopy() {
         val items = listOf(
             OpenCodeTranscriptItem.Reasoning("msg-r-0", "First thought"),
             OpenCodeTranscriptItem.AssistantMarkdown("msg-t-0", "The answer"),
@@ -68,10 +80,6 @@ class TranscriptEntryTests {
         val entries = TranscriptEntry.build(items)
         assertEquals(listOf("msg-r-0", "msg-t-0", "reply-end-msg-t-0"), entries.map { it.id })
         assertEquals(listOf("The answer"), entries.filterIsInstance<TranscriptEntry.ReplyEnd>().single().texts)
-        assertEquals(
-            listOf("msg-t-0", "reply-end-msg-t-0"),
-            TranscriptEntry.build(items, showReasoning = false).map { it.id },
-        )
     }
 
     @Test

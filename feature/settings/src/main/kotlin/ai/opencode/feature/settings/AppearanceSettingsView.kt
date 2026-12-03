@@ -103,7 +103,7 @@ fun AppearanceSettingsView(store: SettingsStore) {
     // Back from the Theme picker puts TalkBack back on the Theme row.
     val returnFocus = rememberSettingsReturnFocus(store, page = SettingsPage.Appearance)
     val modeHeader = stringResource(R.string.settings_appearance_mode_header)
-    val showReasoning by remember { shared(SharedKeys.showReasoning).flow }.collectAsState()
+    val showThinking by remember { shared(SharedKeys.showThinking).flow }.collectAsState()
     val thinking by remember { shared(SharedKeys.thinkingAnimation).flow }.collectAsState()
     val thinkingHeader = stringResource(R.string.settings_appearance_thinking_header)
     val thinkingOptions = ThinkingAnimation.entries.map { SettingsMenuOption(it, stringResource(it.titleRes)) }
@@ -157,11 +157,11 @@ fun AppearanceSettingsView(store: SettingsStore) {
         }
         settingsSection(key = "thinking", header = thinkingHeader) {
             SettingsToggleRow(
-                stringResource(R.string.settings_appearance_show_thinking),
-                checked = showReasoning,
-                onCheckedChange = { send(HomeSettingsFeature.Action.ShowReasoningChanged(it)) },
+                stringResource(R.string.settings_sessions_show_thinking),
+                checked = showThinking,
+                onCheckedChange = { send(HomeSettingsFeature.Action.ShowThinkingChanged(it)) },
             )
-            if (showReasoning) {
+            if (showThinking) {
                 val selected = ThinkingAnimation.of(thinking)
                 SettingsMenuRow(
                     title = stringResource(R.string.settings_appearance_thinking_animation),

@@ -1,18 +1,15 @@
 package ai.opencode.feature.drawer.list
 
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.draw.rotate
-import androidx.compose.runtime.remember
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.clickable
-import ai.opencode.feature.drawer.HomeFeature.State.Indicator
-import ai.opencode.feature.drawer.style.drawerCanvas
 import ai.opencode.core.R as CoreR
 import ai.opencode.core.motion.MotionPhase
 import ai.opencode.core.motion.MotionRole
-
 import ai.opencode.core.ui.AccessibilityFocusRequest
 import ai.opencode.core.ui.OpenCodeIcon
+import ai.opencode.core.ui.OpenCodeIconButton
+import ai.opencode.core.ui.OpenCodeIconButtonStyle
+import ai.opencode.core.ui.OpenCodeIconSize
+import ai.opencode.core.ui.OpenCodeMinTapTarget
+import ai.opencode.core.ui.OpenCodeRadius
 import ai.opencode.core.ui.OpenCodeTextStyles
 import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.core.ui.RollingNumber
@@ -20,8 +17,10 @@ import ai.opencode.core.ui.RollingNumberAlignment
 import ai.opencode.core.ui.SFSymbol
 import ai.opencode.core.ui.accessibilityFocusRequest
 import ai.opencode.feature.drawer.DrawerListFooter
+import ai.opencode.feature.drawer.HomeFeature.State.Indicator
 import ai.opencode.feature.drawer.R
 import ai.opencode.feature.drawer.catchup.DrawerCatchUpFinishedLabel
+import ai.opencode.feature.drawer.icons.ProjectAvatarPalette
 import ai.opencode.feature.drawer.motion.DrawerMotionTunables
 import ai.opencode.feature.drawer.motion.DrawerShortcutMotion
 import ai.opencode.feature.drawer.style.DrawerMetrics
@@ -31,6 +30,8 @@ import ai.opencode.feature.drawer.style.DrawerSectionTitle
 import ai.opencode.feature.drawer.style.DrawerShortcutLabel
 import ai.opencode.feature.drawer.style.DrawerTunables
 import ai.opencode.feature.drawer.style.RecentRowMenu
+import ai.opencode.feature.drawer.style.drawerCanvas
+import ai.opencode.server.model.OpenCodeProject
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -45,6 +46,8 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,17 +57,26 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -84,6 +96,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -99,24 +112,22 @@ import kotlin.math.roundToInt
 /** Pinned or Recents, as a header row or a gap or hairline between sections. */
 @Composable
 fun DrawerListHeaderCell(kind: DrawerSectionHeaderKind, pinDrag: DrawerPinDrag, modifier: Modifier = Modifier, belowFolders: Boolean = false) {
-    val title = stringResource(
-        when (kind) {
-            DrawerSectionHeaderKind.Pinned -> R.string.drawer_section_pinned
-            DrawerSectionHeaderKind.PinnedFolders -> R.string.drawer_section_pinned_folders
-            DrawerSectionHeaderKind.Recents -> R.string.drawer_section_recents
-        },
-    )
+    val title = when (kind) {
+        DrawerSectionHeaderKind.Pinned -> stringResource(R.string.drawer_section_pinned)
+        DrawerSectionHeaderKind.PinnedFolders -> stringResource(R.string.drawer_section_pinned_folders)
+        DrawerSectionHeaderKind.Recents -> stringResource(R.string.drawer_section_recents)
+        DrawerSectionHeaderKind.Open -> stringResource(R.string.drawer_section_open)
+        DrawerSectionHeaderKind.Today -> stringResource(R.string.drawer_section_today)
+        DrawerSectionHeaderKind.Yesterday -> stringResource(R.string.drawer_date_yesterday)
+        DrawerSectionHeaderKind.Older -> stringResource(R.string.drawer_section_older)
+    }
     val key = when {
         kind == DrawerSectionHeaderKind.Pinned -> DrawerPinDrag.ItemKey.PinnedHeader
         belowFolders -> DrawerPinDrag.ItemKey.Row(RECENTS_BELOW_FOLDERS_KEY)
         else -> DrawerPinDrag.ItemKey.RecentsHeader
     }
     val density = LocalDensity.current
-    val tag = when (kind) {
-        DrawerSectionHeaderKind.Pinned -> "drawer-section-pinned"
-        DrawerSectionHeaderKind.PinnedFolders -> "drawer-section-pinned-folders"
-        DrawerSectionHeaderKind.Recents -> "drawer-section-recents"
-    }
+    val tag = if (kind == DrawerSectionHeaderKind.PinnedFolders) "drawer-section-pinned-folders" else "drawer-section-" + kind.name.lowercase()
     val moved = modifier
         .fillMaxWidth()
         .graphicsLayer {
@@ -434,6 +445,122 @@ private fun Collapse(
 private fun Modifier.blockingTouches(): Modifier = pointerInput(Unit) {
     awaitPointerEventScope {
         while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+    }
+}
+
+/** Session List Options: the tint a project's chip and rail take from its colour. */
+internal fun projectGroupTint(project: OpenCodeProject?, isDark: Boolean): Color {
+    val palette = ProjectAvatarPalette.resolve(project?.icon?.color, isDark)
+    return if (isDark) palette.border else palette.background
+}
+
+/**
+ * Session List Options: a project's name on its tint over the project's sessions, with + for a new
+ * session in it. Over a list of the one project ([isScope]), back leads it.
+ */
+@Composable
+fun DrawerListProjectHeaderCell(
+    project: OpenCodeProject,
+    serverLabel: String?,
+    isScope: Boolean,
+    onBack: () -> Unit,
+    /** Null for another server's project, which has no + here. */
+    onNewSession: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val colors = OpenCodeTheme.colors
+    val tint = projectGroupTint(project, colors.isDark)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .padding(top = if (isScope) 14.dp else 4.dp)
+            .padding(start = if (isScope) DrawerMetrics.rowEdge - 4.dp else DrawerMetrics.leadingEdge, end = DrawerMetrics.rowEdge - 6.dp)
+            .heightIn(min = OpenCodeMinTapTarget)
+            .testTag("drawer-project-${project.id}"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (isScope) {
+            OpenCodeIconButton(
+                SFSymbol.ChevronLeft,
+                contentDescription = stringResource(R.string.drawer_all_projects),
+                onClick = onBack,
+                style = OpenCodeIconButtonStyle.Standard,
+                iconSize = 20.dp,
+            )
+        }
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                project.name,
+                style = OpenCodeTextStyles.footnote.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .background(tint.copy(alpha = 0.22f), RoundedCornerShape(OpenCodeRadius.sm))
+                    .border(1.dp, tint.copy(alpha = 0.8f), RoundedCornerShape(OpenCodeRadius.sm))
+                    .padding(horizontal = 9.dp, vertical = 4.dp)
+                    .semantics { heading() },
+            )
+            if (serverLabel != null) DrawerListServerLabel(serverLabel, Modifier.padding(start = 8.dp, end = 12.dp))
+        }
+        if (onNewSession != null) {
+            CompositionLocalProvider(LocalContentColor provides colors.secondaryText) {
+                OpenCodeIconButton(
+                    SFSymbol.Plus,
+                    contentDescription = stringResource(R.string.drawer_new_session_in_project, project.name),
+                    onClick = onNewSession,
+                    style = OpenCodeIconButtonStyle.Standard,
+                    iconSize = 20.dp,
+                )
+            }
+        }
+    }
+}
+
+/** Session List Options: the server a row or project belongs to, while several are listed. */
+@Composable
+fun DrawerListServerLabel(name: String, modifier: Modifier = Modifier) {
+    Text(
+        name,
+        style = OpenCodeTextStyles.caption1,
+        color = OpenCodeTheme.colors.tertiaryText,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier.widthIn(max = 96.dp),
+    )
+}
+
+/** Session List Options: under a project's first sessions, to list the project alone. */
+@Composable
+fun DrawerListShowAllRow(project: OpenCodeProject, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = OpenCodeTheme.colors
+    val rail = projectGroupTint(project, colors.isDark).copy(alpha = 0.8f)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .drawBehind {
+                drawRect(
+                    rail,
+                    topLeft = Offset(DrawerListSessionCell.railStart.toPx(), 0f),
+                    size = Size(DrawerListSessionCell.railWidth.toPx(), size.height),
+                )
+            }
+            .padding(start = DrawerListSessionCell.groupedRowEdge, end = DrawerMetrics.rowEdge)
+            .clip(RoundedCornerShape(DrawerMetrics.rowCornerRadius))
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = DrawerMetrics.rowHeight)
+            .padding(start = DrawerMetrics.textInset, end = DrawerMetrics.trailingInset)
+            .testTag("drawer-show-all-${project.id}"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(R.string.drawer_show_all),
+            style = DrawerTunables.rowFont.font,
+            color = colors.secondaryText,
+            modifier = Modifier.weight(1f),
+        )
+        OpenCodeIcon(SFSymbol.ChevronRight, contentDescription = null, size = OpenCodeIconSize.small, tint = colors.tertiaryText)
     }
 }
 

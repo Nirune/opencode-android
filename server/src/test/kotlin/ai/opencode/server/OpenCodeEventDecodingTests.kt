@@ -1,5 +1,9 @@
 package ai.opencode.server
 
+import ai.opencode.core.dependencies.withDependencies
+import ai.opencode.core.sharing.SharedKeys
+import ai.opencode.core.sharing.SharedStore
+import ai.opencode.core.sharing.shared
 import ai.opencode.core.testing.TestIsolationRule
 import ai.opencode.server.OpenCodeLiveContentEvent.ReasoningDelta
 import ai.opencode.server.OpenCodeLiveContentEvent.ReasoningEnded
@@ -11,11 +15,9 @@ import ai.opencode.server.live.decodeTranscriptPage
 import ai.opencode.server.model.OpenCodeDelivery
 import ai.opencode.server.model.OpenCodeJSONValue
 import ai.opencode.server.model.OpenCodeJob
-import ai.opencode.server.model.OpenCodeToolCall
 import ai.opencode.server.model.OpenCodeShell
 import ai.opencode.server.model.OpenCodeToolBounds
 import ai.opencode.server.model.OpenCodeTranscriptItem
-import ai.opencode.server.model.bounded
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -216,51 +218,33 @@ class OpenCodeEventDecodingTests {
     }
 
     @Test
-    fun reasoningFramesCarryBoundedText() {
+    fun reasoningFramesDecodeWithoutTheirText() {
         val thinking = "hmm ".repeat(10_000)
-        val expected = thinking.bounded(OpenCodeToolBounds.TEXT_LIMIT)
-        for ((type, key) in listOf("session.reasoning.delta" to "delta", "session.reasoning.ended" to "text")) {
+        val cases = listOf(
+            Triple("session.reasoning.delta", "delta", ReasoningDelta("m", 2)),
+            Triple("session.reasoning.ended", "text", ReasoningEnded("m", 2)),
+        )
+        for ((type, key, event) in cases) {
             val frame = "{\"type\":\"$type\",\"data\":{\"sessionID\":\"s\",\"assistantMessageID\":\"m\",\"ordinal\":2,\"$key\":\"$thinking\"}}"
-            val event = when (type) {
-                "session.reasoning.delta" -> ReasoningDelta("m", 2, expected)
-                else -> ReasoningEnded("m", 2, expected)
-            }
             assertEquals(OpenCodeServerEvent.ContentBatch("s", listOf(event)), decodeStreamFrame(frame))
         }
     }
 
     @Test
-    fun transcriptDecodesReasoningPartsWithoutAddingThemToReplyText() {
-        val page = decodeTranscriptPage(
-            """{"data":[{"id":"msg_a","type":"assistant","content":[
-                {"type":"reasoning","text":"First thought"},
-                {"type":"text","text":"The answer"},
-                {"type":"reasoning","text":"Second thought"},
-                {"type":"tool","id":"t","name":"read","state":{"status":"completed"}}
-            ]}]}""".trimIndent().toByteArray(),
-            null,
-        )
-        assertEquals(
-            listOf(
-                OpenCodeTranscriptItem.Reasoning("msg_a-reasoning-0", "First thought"),
-                OpenCodeTranscriptItem.AssistantMarkdown("msg_a-text-0", "The answer"),
-                OpenCodeTranscriptItem.Reasoning("msg_a-reasoning-1", "Second thought"),
-                OpenCodeTranscriptItem.Tool(
-                    "msg_a-tool-t",
-                    OpenCodeToolCall(
-                        callID = "t",
-                        messageID = "msg_a",
-                        name = "read",
-                        status = OpenCodeToolCall.Status.Completed,
-                        input = OpenCodeJSONValue.Null,
-                        output = emptyList(),
-                        metadata = emptyMap(),
-                        images = emptyList(),
-                    ),
-                ),
-            ),
-            page.items,
-        )
+    fun reasoningFramesCarryTheirTextWhileThinkingIsShown() {
+        val delta = "{\"type\":\"session.reasoning.delta\",\"data\":{\"sessionID\":\"s\",\"assistantMessageID\":\"m\",\"ordinal\":2,\"delta\":\"hm\"}}"
+        val end = "{\"type\":\"session.reasoning.ended\",\"data\":{\"sessionID\":\"s\",\"assistantMessageID\":\"m\",\"ordinal\":2,\"text\":\"hmm\"}}"
+        withDependencies({ this[SharedStore] = SharedStore.inMemory() }) {
+            shared(SharedKeys.showThinking).set(true)
+            val streamed = ReasoningDelta("m", 2, "hm")
+            val ended = ReasoningEnded("m", 2, "hmm")
+            assertEquals(OpenCodeServerEvent.ContentBatch("s", listOf(streamed)), decodeStreamFrame(delta))
+            assertEquals(OpenCodeServerEvent.ContentBatch("s", listOf(ended)), decodeStreamFrame(end))
+            assertEquals("m-reasoning-2", streamed.transcriptItemID)
+            assertEquals("m-reasoning-2", ended.transcriptItemID)
+            assertNull(ReasoningDelta("m", 2).transcriptItemID)
+            assertNull(ReasoningEnded("m", 2).transcriptItemID)
+        }
     }
 
     @Test
@@ -271,8 +255,10 @@ class OpenCodeEventDecodingTests {
                 TextDelta("m", 0, "Hel"),
                 TextDelta("m", 0, "lo"),
                 TextDelta("m", 1, "Other part"),
-                ReasoningDelta("m", 0, "Why"),
-                ReasoningDelta("m", 0, " not"),
+                ReasoningDelta("m", 0),
+                ReasoningDelta("m", 0),
+                ReasoningDelta("m", 1, "Hm"),
+                ReasoningDelta("m", 1, "m"),
                 ToolInputDelta("m", "t", "{\"a\""),
             ),
         )
@@ -290,7 +276,8 @@ class OpenCodeEventDecodingTests {
             listOf(
                 TextDelta("m", 0, "Hello"),
                 TextDelta("m", 1, "Other part"),
-                ReasoningDelta("m", 0, "Why not"),
+                ReasoningDelta("m", 0),
+                ReasoningDelta("m", 1, "Hmm"),
                 ToolInputDelta("m", "t", "{\"a\":1}"),
                 ToolInputDelta("m", "u", "{}"),
                 TextDelta("m", 0, "!"),
@@ -350,7 +337,7 @@ class OpenCodeEventDecodingTests {
             )
         }
         assertNull(decodeStreamFrame("""{"type":"session.compaction.delta","data":{"sessionID":"ses_compact","text":"Summary"}}"""))
-        assertTrue(OpenCodeLiveContentEvent.ReasoningEnded("m", 0).isDurableBoundary)
+        assertFalse(OpenCodeLiveContentEvent.ReasoningEnded("m", 0).isDurableBoundary)
         assertTrue(TextEnded("m", 0, "hello").isDurableBoundary)
     }
 
