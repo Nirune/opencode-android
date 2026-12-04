@@ -43,6 +43,17 @@ android {
             isDebuggable = false
             isProfileable = true
         }
+        // Release speed under the debug build's ID and key, so it installs over that build.
+        create("mod") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".debug"
+            signingConfig = signingConfigs.getByName("debug")
+            isProfileable = true
+        }
+    }
+    sourceSets {
+        getByName("mod").res.srcDir("src/debug/res")
     }
     buildFeatures {
         buildConfig = true
