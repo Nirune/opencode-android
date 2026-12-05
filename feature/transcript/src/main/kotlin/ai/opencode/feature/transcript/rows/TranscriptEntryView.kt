@@ -140,6 +140,9 @@ private fun ItemView(entry: TranscriptEntry, item: OpenCodeTranscriptItem, rowID
                 actions = props.runErrorActions,
                 perform = { context.send(TranscriptAction.RunErrorActionTapped(it)) },
                 copy = { context.send(TranscriptAction.CopyTextTapped(it)) },
+                isExpanded = context.disclosure.isOpen(TranscriptDisclosureState.Kind.RunErrors, item.id),
+                toggle = { context.disclosure.toggle(TranscriptDisclosureState.Kind.RunErrors, item.id, entry.id) },
+                openLink = { context.send(TranscriptAction.LinkTapped(it)) },
             )
 
         is OpenCodeTranscriptItem.Undone -> UndoneRow(redo = { context.send(TranscriptAction.RedoTapped) })

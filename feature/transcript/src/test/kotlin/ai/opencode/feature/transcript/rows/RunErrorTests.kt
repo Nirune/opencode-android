@@ -33,6 +33,14 @@ class RunErrorTests {
     private fun actions(items: List<OpenCodeTranscriptItem>) =
         RunErrorState.actionableRunErrorActions(items, actionableID(items), canEditLastMessage = editable(items) != null)
 
+    @Test fun theMessagesWebAddressesStopBeforeTheSentencesPunctuation() {
+        val message = "Head to: https://example.com/docs/rate-limits. Or (https://example.com/usage)."
+        assertEquals(
+            listOf("https://example.com/docs/rate-limits", "https://example.com/usage"),
+            runErrorLinks(message).map { message.substring(it) },
+        )
+    }
+
     @Test fun theNewestErrorOffersItsActionUntilThereIsSomethingNewer() {
         val items = failedTurn.toMutableList()
         assertEquals("msg_reply-error", actionableID(items))

@@ -27,7 +27,7 @@ data class RowProps(
 )
 
 /**
- * View-local row state (tool, compaction, Show More, link-list disclosure) owned by the list, never
+ * View-local row state (tool, compaction, Show More, link-list, run error disclosure) owned by the list, never
  * by a row: a row leaving the screen and coming back (LazyColumn disposes it) keeps what the reader
  * opened. Snapshot-backed maps, so only rows reading an ID recompose when it toggles.
  */
@@ -45,7 +45,7 @@ class TranscriptDisclosureState(verbosity: TranscriptVerbosity = TranscriptVerbo
      */
     var animateToggle: ((entryID: String, opening: Boolean, crossFades: Boolean, toggle: () -> Unit) -> Unit)? = null
 
-    enum class Kind { ToolGroups, Tools, Compactions, UserMessages, LinkLists, Reasoning }
+    enum class Kind { ToolGroups, Tools, Compactions, UserMessages, LinkLists, Reasoning, RunErrors }
 
     /** The reader's choice for [id], or how the row starts until they make one. */
     fun isOpen(kind: Kind, id: String, startsOpen: Boolean = false): Boolean = choices[kind.ordinal][id] ?: startsOpen

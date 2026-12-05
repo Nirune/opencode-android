@@ -12,6 +12,8 @@ import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.feature.media.TranscriptMetrics
 import ai.opencode.feature.media.withinNodeLimit
 import ai.opencode.feature.transcript.R
+import ai.opencode.feature.transcript.user.UserBubbleFold
+import ai.opencode.server.model.OpenCodeRunError
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,9 +51,15 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import ai.opencode.server.model.OpenCodeRunError
 
 /** iOS `OpenCodeRunError.Action.symbol` (the model in `:server` carries the titles). */
 val OpenCodeRunError.Action.symbol: String
@@ -69,10 +78,22 @@ private fun menuTitle(action: OpenCodeRunError.Action): String =
 @Composable
 internal fun scaledDp(base: Float) = (base * LocalDensity.current.fontScale).dp
 
+private val webAddress = Regex("""https?://[^\s<>"'`]+""")
+
+/** Where [message] names web addresses, without the punctuation that ends a sentence. */
+internal fun runErrorLinks(message: String): List<IntRange> =
+    webAddress.findAll(message).map { match ->
+        val url = match.value.trimEnd('.', ',', ';', ':', '!', '?', ')', ']')
+        match.range.first until match.range.first + url.length
+    }.toList()
+
+private const val CLOSED_DETAIL_LINES = 3
+
 /**
  * A run that ended early, in the Working line's place and type (iOS `RunErrorRow`):
  * the Working orb settled on Failed, what happened in plain words, and one way forward
  * trailing it like Move to Background. Holding the line shows the raw error and every action.
+ * While it offers actions, the provider's message sits under it, folded to a few lines.
  * Once the reader prompts again only the quiet line stays.
  */
 @Composable
@@ -84,6 +105,9 @@ fun RunErrorRow(
     actions: List<OpenCodeRunError.Action> = emptyList(),
     perform: (OpenCodeRunError.Action) -> Unit = {},
     copy: (String) -> Unit = {},
+    isExpanded: Boolean = false,
+    toggle: () -> Unit = {},
+    openLink: (String) -> Unit = {},
 ) {
     val primary = actions.firstOrNull()
     var menuOpen by remember { mutableStateOf(false) }
@@ -127,15 +151,19 @@ fun RunErrorRow(
             },
     ) {
         val lineFills = maxWidth < TranscriptMetrics.wideColumnWidth
-        if (isAccessibilityTextSize()) {
-            Column {
+        val detailWidth = constraints.maxWidth - with(LocalDensity.current) { (orbSize + spacing).roundToPx() }
+        Column(Modifier.fillMaxWidth()) {
+            if (isAccessibilityTextSize()) {
                 line(Modifier)
                 if (primary != null) RunErrorAction(primary, Modifier.padding(start = orbSize + spacing)) { perform(primary) }
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    line(Modifier.weight(1f, fill = lineFills).alignByBaseline())
+                    if (primary != null) RunErrorAction(primary, Modifier.alignByBaseline()) { perform(primary) }
+                }
             }
-        } else {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                line(Modifier.weight(1f, fill = lineFills).alignByBaseline())
-                if (primary != null) RunErrorAction(primary, Modifier.alignByBaseline()) { perform(primary) }
+            if (actions.isNotEmpty() && error.message.isNotBlank()) {
+                RunErrorMessage(error.message.trim(), detailWidth, isExpanded, toggle, openLink, Modifier.padding(start = orbSize + spacing, top = 6.dp))
             }
         }
         DropdownMenu(menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -162,6 +190,54 @@ fun RunErrorRow(
                         onClick = { menuOpen = false; perform(action) },
                     )
                 }
+            }
+        }
+    }
+}
+
+/** The provider's own words, folded behind Show More when they run long. Its web addresses open. */
+@Composable
+private fun RunErrorMessage(
+    message: String,
+    width: Int,
+    isExpanded: Boolean,
+    toggle: () -> Unit,
+    openLink: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val open by rememberUpdatedState(openLink)
+    val text = remember(message) {
+        buildAnnotatedString {
+            append(message)
+            val styles = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
+            for (range in runErrorLinks(message)) {
+                val url = message.substring(range)
+                addLink(LinkAnnotation.Clickable(url, styles) { open(url) }, range.first, range.last + 1)
+            }
+        }
+    }
+    val style = OpenCodeTextStyles.footnote
+    val measurer = rememberTextMeasurer()
+    val folds = remember(measurer, text, style, width) {
+        measurer.measure(
+            text,
+            style,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = CLOSED_DETAIL_LINES,
+            constraints = Constraints(maxWidth = width.coerceAtLeast(0)),
+        ).hasVisualOverflow
+    }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text,
+            style = style,
+            color = OpenCodeTheme.colors.secondaryText,
+            maxLines = if (isExpanded) Int.MAX_VALUE else CLOSED_DETAIL_LINES,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (folds) {
+            Box(Modifier.rowHitTarget(target = Modifier.rowClickable(role = Role.Button, onClick = toggle))) {
+                UserBubbleFold.State(isExpanded, toggle).Label()
             }
         }
     }
