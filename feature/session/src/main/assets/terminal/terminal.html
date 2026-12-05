@@ -16,6 +16,7 @@
 <div id="thumb"></div>
 <script src="xterm.js"></script>
 <script src="addon-fit.js"></script>
+<script src="addon-image.js"></script>
 <script>
   const symbols = '"Symbols Nerd Font Mono"'
   const container = document.getElementById('terminal')
@@ -23,6 +24,8 @@
   const term = new Terminal({ fontFamily: 'monospace, ' + symbols, fontSize: 12, cursorBlink: true, scrollback: 5000, minimumContrastRatio: 3 })
   const fit = new FitAddon.FitAddon()
   term.loadAddon(fit)
+  // Inline pictures: Sixel and the iTerm protocol.
+  term.loadAddon(new ImageAddon.ImageAddon())
 
   let applicationCursor = false
   let replaying = false

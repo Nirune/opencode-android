@@ -217,7 +217,7 @@ Google's libwebrtc), jlatexmath (transcript; iOS's Markdown and highlighter are
 self-written, so port them first and use a library only where iOS did, e.g. SwiftMath →
 jlatexmath), Firebase Messaging (push; keep it behind an interface until credentials exist).
 Add a new library only with a one-line justification here.
-- xterm.js 6.0.0 with addon-fit 0.11.0 (session, vendored in `assets/terminal`, MIT): draws the experimental Terminal; writing a terminal emulator isn't worth it. Its prompt glyphs come from Symbols Nerd Font Mono 3.5.1 (vendored beside it).
+- xterm.js 6.0.0 with addon-fit 0.11.0 (session, vendored in `assets/terminal`, MIT): draws the experimental Terminal; writing a terminal emulator isn't worth it. addon-image 0.9.0 (MIT) beside it decodes Sixel and iTerm inline pictures, which image tools print. Its prompt glyphs come from Symbols Nerd Font Mono 3.5.1 (vendored beside it).
 - `com.google.zxing:core` (settings): decodes the pairing QR from CameraX frames, as iOS's
   AVFoundation QR metadata output does; pure Java, no Play services (ML Kit would need them).
 - `androidx.media3:media3-exoplayer` (voice): plays an agent's audio on a call (iOS `CallAudioPlayer` uses AVAudioPlayerNode on the call's engine); ExoPlayer streams and decodes what MediaPlayer can't, on the call's voice-communication attributes.
