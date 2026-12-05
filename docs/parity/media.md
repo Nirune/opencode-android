@@ -114,3 +114,7 @@ Production bugs the ported tests found: none.
 server.md's table.
 
 Total: 184 media tests, all passing (`./gradlew :feature:media:testDebugUnitTest`: 184 run, 0 failed).
+
+## Android only
+
+- Save to Downloads (the mod's file viewer): copies the shown file into the phone's Downloads folder (`DownloadsClient.kt`), under the same size limit as Share.

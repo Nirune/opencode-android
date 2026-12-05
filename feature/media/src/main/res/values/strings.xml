@@ -55,6 +55,9 @@
     <string name="media_file_wrap_lines_description">Wrap Lines</string>
     <string name="media_file_start_pip_description">Start Picture in Picture</string>
     <string name="media_file_opening">Opening…</string>
+    <string name="media_file_save_to_downloads_description">Save to Downloads</string>
+    <string name="media_file_saved_to_downloads">Saved to Downloads</string>
+    <string name="media_file_save_failed_title">Couldn’t Save File</string>
     <string name="media_file_share_failed_title">Couldn’t Share File</string>
     <string name="media_file_share_downloading_description">Downloading to share</string>
     <string name="media_file_confirm_large_message">This file is %1$s. Download it to view it on this device?</string>

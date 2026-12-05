@@ -246,6 +246,7 @@ class FullscreenViewerFeature(
         val coveredDocument: DocumentReturn? = null,
         val filePath: List<TranscriptImagePreview.Page> = emptyList(),
         val shareError: AgentFileError? = null,
+        val downloadError: AgentFileError? = null,
         val noAppOpens: Boolean = false,
         val isShowingControls: Boolean = true,
         val isSaving: Boolean = false,
@@ -282,6 +283,10 @@ class FullscreenViewerFeature(
         data class ShareTapped(val file: AgentFileViewerModel? = null) : Action
         data class ShareFailed(val error: AgentFileError) : Action
         data object ShareErrorDismissed : Action
+        data class DownloadTapped(val file: AgentFileViewerModel) : Action
+        data object DownloadFinished : Action
+        data class DownloadFailed(val error: AgentFileError) : Action
+        data object DownloadErrorDismissed : Action
         data class OpenFile(val file: AgentFileDestination, val gallery: TranscriptImagePreview? = null) : Action
         data object BackTapped : Action
         data object SourceTapped : Action
@@ -333,7 +338,7 @@ class FullscreenViewerFeature(
             if (gallery != null && gallery.pages.any { it.id == gallery.id } && gallery.pages.all { gallery.pagesThrough(it) }) {
                 val back = DocumentReturn(state.preview, state.selectedID, state.filePath, state.isShowingControls)
                 val next = loadSelection(state.copy(preview = gallery, selectedID = gallery.id, filePath = emptyList(),
-                    coveredDocument = back, noAppOpens = false, shareError = null, isShowingControls = true))
+                    coveredDocument = back, noAppOpens = false, shareError = null, downloadError = null, isShowingControls = true))
                 Reduced(next.state, Effect.merge(Effect.cancel(ExportSlot), next.effect))
             } else navigate(state, state.filePath + TranscriptImagePreview.Page(action.file))
         } else Reduced(state)
@@ -342,7 +347,7 @@ class FullscreenViewerFeature(
             state.coveredDocument != null -> {
                 val back = state.coveredDocument
                 Reduced(state.copy(preview = back.preview, selectedID = back.selectedID, filePath = back.path,
-                    coveredDocument = null, isShowingControls = back.controls, drawing = null, shareError = null, noAppOpens = false),
+                    coveredDocument = null, isShowingControls = back.controls, drawing = null, shareError = null, downloadError = null, noAppOpens = false),
                     Effect.cancel(listOf(ExportSlot, PageLoadID(state.selectedID))))
             }
             else -> Reduced(state)
@@ -443,6 +448,34 @@ class FullscreenViewerFeature(
 
         is Action.ShareFailed -> Reduced(state.copy(shareError = action.error))
         Action.ShareErrorDismissed -> Reduced(state.copy(shareError = null))
+        is Action.DownloadTapped -> {
+            val page = state.selectedPage
+            val model = action.file
+            if (state.isDismissed || state.isDiscarded || page?.file != AgentFileDestination(model.reference, model.directory)) Reduced(state)
+            else {
+                val downloads = dependency(DownloadsClient)
+                Reduced(state, Effect.run<Action>(onError = { error, send ->
+                    send(Action.DownloadFailed(error as? AgentFileError ?: AgentFileError.network(error)))
+                }) { send ->
+                    val file = model.exportFile() ?: return@run
+                    downloads.save(file, model.reference.name, model.reference.mime)
+                    send(Action.DownloadFinished)
+                }.cancellable(ExportSlot))
+            }
+        }
+
+        Action.DownloadFinished -> {
+            dependency(HapticsClient).play(Haptic.success)
+            Reduced(state)
+        }
+
+        is Action.DownloadFailed -> {
+            dependency(HapticsClient).play(Haptic.error)
+            Reduced(state.copy(downloadError = action.error))
+        }
+
+        Action.DownloadErrorDismissed -> Reduced(state.copy(downloadError = null))
+
         is Action.ShareTapped -> {
             val page = state.selectedPage
             val image = page?.image
@@ -523,7 +556,7 @@ class FullscreenViewerFeature(
 
     private fun navigate(state: State, path: List<TranscriptImagePreview.Page>): Reduced<State, Action> = Reduced(
         state.copy(filePath = path, selectedID = path.lastOrNull()?.id ?: state.preview.id,
-            drawing = null, noAppOpens = false, shareError = null),
+            drawing = null, noAppOpens = false, shareError = null, downloadError = null),
         Effect.cancel(ExportSlot),
     )
 
@@ -872,6 +905,11 @@ fun FullscreenViewer(
         OpenCodeAlertDialog(onDismissRequest = dismiss, title = { Text(stringResource(R.string.media_video_capture_failed_title)) },
             confirmButton = { TextButton(onClick = dismiss) { Text(stringResource(CoreR.string.common_ok)) } })
     }
+    state.downloadError?.let { error ->
+        val dismiss = { store.send(Action.DownloadErrorDismissed) }
+        OpenCodeAlertDialog(onDismissRequest = dismiss, title = { Text(stringResource(R.string.media_file_save_failed_title)) }, text = { Text(error.detail) },
+            confirmButton = { TextButton(onClick = dismiss) { Text(stringResource(CoreR.string.common_ok)) } })
+    }
     state.shareError?.let { error ->
         val dismiss = { store.send(Action.ShareErrorDismissed) }
         OpenCodeAlertDialog(onDismissRequest = dismiss, title = { Text(stringResource(R.string.media_file_share_failed_title)) }, text = { Text(error.detail) },
@@ -979,6 +1017,10 @@ private fun ViewerActions(
     if (file == null && !page.isVideo) {
         OpenCodeIconButton(SFSymbol.SquareAndArrowDown, stringResource(R.string.media_viewer_save_to_photos_description), { send(Action.SaveTapped) }, Modifier.testTag("image-gallery-save"),
             style = OpenCodeIconButtonStyle.Standard, enabled = !state.isSaving && page.image != null)
+    }
+    if (file != null && content != null) {
+        OpenCodeIconButton(SFSymbol.SquareAndArrowDown, stringResource(R.string.media_file_save_to_downloads_description), { send(Action.DownloadTapped(file)) },
+            Modifier.testTag("agent-file-download"), style = OpenCodeIconButtonStyle.Standard, enabled = file.shareProgress == null)
     }
     val progress = file?.shareProgress
     if (progress != null) {
