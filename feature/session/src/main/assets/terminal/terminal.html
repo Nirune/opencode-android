@@ -62,38 +62,53 @@
     return lines.join('\n').trimEnd()
   }
 
-  const distance = touches => Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY)
-  let start = null
-  let lastY = null
-  let travel = 0
+  // A hand holding the phone leaves a finger resting on the screen, so only fingers that move count.
+  const slop = 12
+  const fingers = new Map()
   let pinch = null
+  let travel = 0
   let press = null
-  const cancelPress = () => { clearTimeout(press); press = null }
+  const cancelPress = () => { clearTimeout(press?.timer); press = null }
+  const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
+  const endPinch = () => { pinch = null; AndroidTerminal.fontSize(term.options.fontSize) }
 
   container.addEventListener('touchstart', event => {
-    cancelPress()
-    if (event.touches.length === 2) {
-      pinch = { distance: distance(event.touches), size: term.options.fontSize }
-      lastY = null
-    } else if (event.touches.length === 1) {
-      start = { x: event.touches[0].clientX, y: event.touches[0].clientY }
-      lastY = start.y
-      travel = 0
-      press = setTimeout(() => { lastY = null; AndroidTerminal.longPress() }, 500)
+    const down = new Set(Array.from(event.touches, touch => touch.identifier))
+    for (const id of fingers.keys()) if (!down.has(id)) fingers.delete(id)
+    for (const touch of event.changedTouches) {
+      const { identifier: id, clientX: x, clientY: y } = touch
+      fingers.set(id, { x, y, startX: x, startY: y, scrolledY: y, moved: false, pinched: false })
+      cancelPress()
+      press = { id, timer: setTimeout(() => { fingers.get(id).pinched = true; AndroidTerminal.longPress() }, 500) }
     }
+    travel = 0
   }, { passive: true })
   container.addEventListener('touchmove', event => {
     event.preventDefault()
-    if (pinch && event.touches.length === 2) {
-      const size = Math.round(pinch.size * distance(event.touches) / pinch.distance)
+    for (const touch of event.changedTouches) {
+      const finger = fingers.get(touch.identifier)
+      if (!finger) continue
+      finger.x = touch.clientX
+      finger.y = touch.clientY
+      const gone = Math.hypot(finger.x - finger.startX, finger.y - finger.startY)
+      if (press?.id === touch.identifier && gone > 8) cancelPress()
+      if (gone > slop) finger.moved = true
+    }
+    const moving = Array.from(fingers.values()).filter(finger => finger.moved)
+    if (moving.length >= 2) {
+      const [a, b] = moving
+      if (pinch?.a !== a || pinch.b !== b) {
+        pinch = { a, b, distance: apart(a, b), size: term.options.fontSize }
+        a.pinched = b.pinched = true
+      }
+      const size = Math.round(pinch.size * apart(a, b) / pinch.distance)
       setFontSize(Math.min(24, Math.max(8, size)))
       return
     }
-    if (start && Math.hypot(event.touches[0].clientX - start.x, event.touches[0].clientY - start.y) > 8) cancelPress()
-    if (lastY === null) return
-    const y = event.touches[0].clientY
-    travel += lastY - y
-    lastY = y
+    const finger = moving[0]
+    if (!finger || finger.pinched) return
+    travel += finger.scrolledY - finger.y
+    finger.scrolledY = finger.y
     const line = container.clientHeight / term.rows
     const lines = Math.trunc(travel / line)
     if (lines !== 0) {
@@ -102,11 +117,11 @@
     }
   }, { passive: false })
   const touchEnd = event => {
-    cancelPress()
-    lastY = null
-    if (pinch && event.touches.length < 2) {
-      pinch = null
-      AndroidTerminal.fontSize(term.options.fontSize)
+    for (const touch of event.changedTouches) {
+      const finger = fingers.get(touch.identifier)
+      if (press?.id === touch.identifier) cancelPress()
+      fingers.delete(touch.identifier)
+      if (pinch && (finger === pinch.a || finger === pinch.b)) endPinch()
     }
   }
   container.addEventListener('touchend', touchEnd, { passive: true })
