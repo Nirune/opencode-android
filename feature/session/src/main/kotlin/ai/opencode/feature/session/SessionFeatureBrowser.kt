@@ -8,6 +8,8 @@ import ai.opencode.core.haptics.HapticsClient
 import ai.opencode.core.haptics.Haptic
 import ai.opencode.core.log.AppLog
 import ai.opencode.core.store.Effect
+import ai.opencode.server.model.PastedText
+import ai.opencode.core.dependencies.UuidClient
 import ai.opencode.core.store.Reduced
 import ai.opencode.core.store.cancellable
 import ai.opencode.core.strings.localized
@@ -153,8 +155,19 @@ internal fun SessionFeature.reduceBrowserAndBackgroundWork(state: State, action:
         }
     }
 
-    is Action.Terminal ->
-        if (action.action == PresentationAction.Presented(TerminalFeature.Action.Removed)) Reduced(state.copy(terminal = null)) else null
+    is Action.Terminal -> when (val child = (action.action as? PresentationAction.Presented)?.action) {
+        TerminalFeature.Action.Removed -> Reduced(state.copy(terminal = null))
+        is TerminalFeature.Action.AttachTapped -> {
+            val text = child.text.trimEnd()
+            if (text.isBlank()) {
+                Reduced(state)
+            } else {
+                val attachment = PastedText.attachment(text, id = dependency(UuidClient).next().toString())
+                Reduced(state.copy(terminal = null), Effect.send(Action.attachmentAdded(attachment)))
+            }
+        }
+        else -> null
+    }
 
     is Action.LinkTapped -> {
         val id = SessionLink.id(action.url)

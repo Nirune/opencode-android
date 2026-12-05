@@ -4,11 +4,16 @@
 <link rel="stylesheet" href="xterm.css">
 <style>
   @font-face { font-family: "Symbols Nerd Font Mono"; src: url("SymbolsNerdFontMono-Regular.ttf"); }
-  .xterm .scrollbar { opacity: .35; }
+  .xterm .scrollbar { visibility: hidden; }
+  /* A thin bar to see, a wide strip to hold. */
+  #thumb { position: fixed; right: 0; width: 24px; display: none; touch-action: none; }
+  #thumb::after { content: ''; position: absolute; top: 0; bottom: 0; right: 2px; width: 3px; border-radius: 3px; background: var(--thumb, gray); opacity: .35; }
+  #thumb.held::after { width: 6px; opacity: .7; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
   #terminal { position: fixed; top: 4px; bottom: 0; left: 8px; right: 4px; }
 </style>
 <div id="terminal"></div>
+<div id="thumb"></div>
 <script src="xterm.js"></script>
 <script src="addon-fit.js"></script>
 <script>
@@ -38,6 +43,7 @@
   function setTheme(theme) {
     term.options.theme = theme
     document.body.style.background = theme.background
+    document.body.style.setProperty('--thumb', theme.foreground)
   }
   function setFontSize(size) {
     if (term.options.fontSize === size) return
@@ -105,6 +111,37 @@
   }
   container.addEventListener('touchend', touchEnd, { passive: true })
   container.addEventListener('touchcancel', touchEnd, { passive: true })
+
+  const thumb = document.getElementById('thumb')
+  let grab = null
+  function placeThumb() {
+    const buffer = term.buffer.active
+    const track = container.clientHeight
+    if (buffer.baseY === 0) { thumb.style.display = 'none'; return }
+    const height = Math.min(track, Math.max(48, track * term.rows / (buffer.baseY + term.rows)))
+    thumb.style.display = 'block'
+    thumb.style.height = height + 'px'
+    thumb.style.top = container.offsetTop + (track - height) * buffer.viewportY / buffer.baseY + 'px'
+  }
+  term.onRender(placeThumb)
+  term.onScroll(placeThumb)
+  thumb.addEventListener('touchstart', event => {
+    event.preventDefault()
+    grab = { y: event.touches[0].clientY, line: term.buffer.active.viewportY }
+    thumb.classList.add('held')
+  }, { passive: false })
+  thumb.addEventListener('touchmove', event => {
+    event.preventDefault()
+    const room = container.clientHeight - thumb.offsetHeight
+    if (!grab || room <= 0) return
+    const buffer = term.buffer.active
+    const line = Math.round(grab.line + (event.touches[0].clientY - grab.y) / room * buffer.baseY)
+    term.scrollToLine(Math.min(buffer.baseY, Math.max(0, line)))
+    placeThumb()
+  }, { passive: false })
+  const release = () => { grab = null; thumb.classList.remove('held') }
+  thumb.addEventListener('touchend', release)
+  thumb.addEventListener('touchcancel', release)
 
   // The symbols load first, so the first frame measures and draws them.
   document.fonts.load('12px ' + symbols, '\ue0b0').catch(() => {}).then(() => {

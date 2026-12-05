@@ -26,6 +26,20 @@ import ai.opencode.core.ui.SFSymbol
 import ai.opencode.core.ui.openCodeHairline
 import ai.opencode.feature.session.SessionFeature.Action
 import ai.opencode.feature.session.SessionFeature.State
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutLinearInEasing
@@ -56,7 +70,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -125,82 +138,89 @@ private fun TerminalContent(state: TerminalFeature.State, send: (TerminalFeature
         onPauseOrDispose {}
     }
     BackHandler(enabled = state.selection != null) { send(TerminalFeature.Action.SelectionDismissed) }
-    Column(
+    BoxWithConstraints(
         Modifier
             .fillMaxSize()
             .background(colors.canvas)
             // Nothing under the page takes a touch.
             .clickable(interactionSource = null, indication = null) {}
             .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom))
+            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal))
             .semantics { paneTitle = title }
             .testTag("session-terminal"),
     ) {
-        OpenCodeTopBar(
-            title = {
-                Column {
-                    Text(title, style = OpenCodeTextStyles.headline)
-                    Text(
-                        state.directory.trimEnd('/').substringAfterLast('/'),
-                        style = OpenCodeTextStyles.footnote,
-                        color = colors.secondaryText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+        // A landscape keyboard leaves room for the shell and its keys only.
+        val isCompact = maxHeight < COMPACT_HEIGHT
+        if (isCompact) HiddenStatusBar()
+        Column(Modifier.fillMaxSize()) {
+            if (!isCompact) OpenCodeTopBar(
+                title = {
+                    Column {
+                        Text(title, style = OpenCodeTextStyles.headline)
+                        Text(
+                            state.directory.trimEnd('/').substringAfterLast('/'),
+                            style = OpenCodeTextStyles.footnote,
+                            color = colors.secondaryText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                },
+                navigation = { OpenCodeTopBarBackButton(onClick = close) },
+                actions = {
+                    OpenCodeIconButton(
+                        SFSymbol.Plus,
+                        contentDescription = stringResource(R.string.session_terminal_new_shell),
+                        onClick = { send(TerminalFeature.Action.NewShellTapped) },
+                        style = OpenCodeIconButtonStyle.Standard,
+                    )
+                    OpenCodeIconButton(
+                        SFSymbol.Trash,
+                        contentDescription = stringResource(R.string.session_terminal_end_shell),
+                        onClick = { send(TerminalFeature.Action.EndTapped) },
+                        style = OpenCodeIconButtonStyle.Standard,
+                        enabled = state.terminalID != null,
+                    )
+                },
+            )
+            if (!isCompact && state.shells.size > 1) TerminalTabs(state.shells, state.terminalID) { send(TerminalFeature.Action.ShellTapped(it)) }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                val theme = terminalTheme(colors)
+                AndroidView(
+                    factory = { context ->
+                        TerminalWebView(
+                            context, state.io, keyboard,
+                            onSize = { send(TerminalFeature.Action.SizeChanged(it)) },
+                            onFontSize = { send(TerminalFeature.Action.FontSizeChanged(it)) },
+                            onLongPress = {
+                                haptics.play(Haptic.tap)
+                                send(TerminalFeature.Action.SelectTapped)
+                            },
+                        )
+                    },
+                    update = {
+                        it.theme(theme)
+                        it.textSize(state.fontSize)
+                    },
+                    onRelease = { it.release() },
+                    modifier = Modifier.fillMaxSize(),
+                )
+                TerminalStatus(state.phase, { send(TerminalFeature.Action.RetryTapped) }, Modifier.align(Alignment.TopCenter))
+                state.selection?.let { text ->
+                    TerminalSelection(
+                        text,
+                        attach = { send(TerminalFeature.Action.AttachTapped(it)) },
+                        copyAll = { send(TerminalFeature.Action.CopyAllTapped) },
+                        done = { send(TerminalFeature.Action.SelectionDismissed) },
                     )
                 }
-            },
-            navigation = { OpenCodeTopBarBackButton(onClick = close) },
-            actions = {
-                OpenCodeIconButton(
-                    SFSymbol.Plus,
-                    contentDescription = stringResource(R.string.session_terminal_new_shell),
-                    onClick = { send(TerminalFeature.Action.NewShellTapped) },
-                    style = OpenCodeIconButtonStyle.Standard,
-                )
-                OpenCodeIconButton(
-                    SFSymbol.Trash,
-                    contentDescription = stringResource(R.string.session_terminal_end_shell),
-                    onClick = { send(TerminalFeature.Action.EndTapped) },
-                    style = OpenCodeIconButtonStyle.Standard,
-                    enabled = state.terminalID != null,
-                )
-            },
-        )
-        if (state.shells.size > 1) TerminalTabs(state.shells, state.terminalID) { send(TerminalFeature.Action.ShellTapped(it)) }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            val theme = terminalTheme(colors)
-            AndroidView(
-                factory = { context ->
-                    TerminalWebView(
-                        context, state.io, keyboard,
-                        onSize = { send(TerminalFeature.Action.SizeChanged(it)) },
-                        onFontSize = { send(TerminalFeature.Action.FontSizeChanged(it)) },
-                        onLongPress = {
-                            haptics.play(Haptic.tap)
-                            send(TerminalFeature.Action.SelectTapped)
-                        },
-                    )
-                },
-                update = {
-                    it.theme(theme)
-                    it.textSize(state.fontSize)
-                },
-                onRelease = { it.release() },
-                modifier = Modifier.fillMaxSize(),
-            )
-            TerminalStatus(state.phase, { send(TerminalFeature.Action.RetryTapped) }, Modifier.align(Alignment.TopCenter))
-            state.selection?.let { text ->
-                TerminalSelection(
-                    text,
-                    copyAll = { send(TerminalFeature.Action.CopyAllTapped) },
-                    done = { send(TerminalFeature.Action.SelectionDismissed) },
-                )
             }
+            TerminalKeyBar(
+                keyboard, state.io,
+                select = { send(TerminalFeature.Action.SelectTapped) },
+                paste = { send(TerminalFeature.Action.PasteTapped) },
+            )
         }
-        TerminalKeyBar(
-            keyboard, state.io,
-            select = { send(TerminalFeature.Action.SelectTapped) },
-            paste = { send(TerminalFeature.Action.PasteTapped) },
-        )
     }
     if (state.isConfirmingEnd) {
         OpenCodeAlertDialog(
@@ -219,6 +239,26 @@ private fun TerminalContent(state: TerminalFeature.State, send: (TerminalFeature
             text = { Text(stringResource(R.string.session_terminal_end_message)) },
         )
     }
+}
+
+private val COMPACT_HEIGHT = 320.dp
+
+/** Gives the status bar's rows to the shell while this is composed. */
+@Composable
+private fun HiddenStatusBar() {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        val window = view.context.findActivity()?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        controller?.hide(WindowInsetsCompat.Type.statusBars())
+        onDispose { controller?.show(WindowInsetsCompat.Type.statusBars()) }
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 /** The running shells, numbered oldest first. */
@@ -252,22 +292,31 @@ private fun TerminalTabs(shells: List<String>, selected: String?, select: (Strin
 }
 
 /** The screen's text under Android's own selection handles. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TerminalSelection(text: String, copyAll: () -> Unit, done: () -> Unit) {
+private fun TerminalSelection(text: String, attach: (String) -> Unit, copyAll: () -> Unit, done: () -> Unit) {
     val colors = OpenCodeTheme.colors
     val scroll = rememberScrollState()
+    // A read-only field, unlike a SelectionContainer, tells what is selected.
+    var value by remember(text) { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
+    val selected = value.text.substring(value.selection.min, value.selection.max)
     // Opens on the newest lines.
     LaunchedEffect(scroll.maxValue) { if (scroll.maxValue != Int.MAX_VALUE) scroll.scrollTo(scroll.maxValue) }
     Column(Modifier.fillMaxSize().background(colors.canvas).clickable(interactionSource = null, indication = null) {}) {
-        SelectionContainer(Modifier.weight(1f).fillMaxWidth()) {
-            Text(
-                text,
-                Modifier.verticalScroll(scroll).padding(horizontal = 12.dp, vertical = 8.dp),
-                style = OpenCodeTextStyles.footnote.copy(fontFamily = OpenCodeFonts.monospace),
-                color = colors.text,
-            )
-        }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+        BasicTextField(
+            value,
+            onValueChange = { value = it },
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(horizontal = 12.dp, vertical = 8.dp),
+            readOnly = true,
+            textStyle = OpenCodeTextStyles.footnote.copy(fontFamily = OpenCodeFonts.monospace, color = colors.text),
+        )
+        FlowRow(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+        ) {
+            OpenCodeSecondaryButton(onClick = { attach(selected.ifEmpty { text }) }) {
+                Text(stringResource(if (selected.isEmpty()) R.string.session_terminal_attach_all else R.string.session_terminal_attach_selection))
+            }
             OpenCodeSecondaryButton(onClick = copyAll) { Text(stringResource(R.string.session_terminal_copy_all)) }
             OpenCodeSecondaryButton(onClick = done) { Text(stringResource(CoreR.string.common_done)) }
         }

@@ -74,6 +74,8 @@ class TerminalFeature : Reducer<TerminalFeature.State, TerminalFeature.Action> {
         data class SelectionRead(val text: String) : Action
         data object SelectionDismissed : Action
         data object CopyAllTapped : Action
+        /** The session adds [text] to the message being written and closes the page. */
+        data class AttachTapped(val text: String) : Action
         data object EndTapped : Action
         data class IsConfirmingEndChanged(val isConfirming: Boolean) : Action
         data object EndConfirmed : Action
@@ -151,6 +153,8 @@ class TerminalFeature : Reducer<TerminalFeature.State, TerminalFeature.Action> {
                 Reduced(state.copy(selection = null), Effect.run<Action> { pasteboard.setString(text) })
             }
         }
+
+        is Action.AttachTapped -> Reduced(state)
 
         Action.EndTapped -> if (state.terminalID == null) Reduced(state) else Reduced(state.copy(isConfirmingEnd = true))
 
