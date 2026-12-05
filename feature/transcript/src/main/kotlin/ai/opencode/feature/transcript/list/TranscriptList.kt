@@ -777,6 +777,12 @@ private fun TranscriptListContent(
                     }
                 }
             }
+            PinnedThinkingHeader(
+                listState, snapshot, disclosure,
+                top = contentPadding.calculateTopPadding(),
+                gutter = gutter,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
         }
     }
 }
