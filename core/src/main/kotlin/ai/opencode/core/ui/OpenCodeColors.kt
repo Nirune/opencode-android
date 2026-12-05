@@ -90,6 +90,8 @@ class OpenCodeColors(
     val danger: Color,
     /** Needs attention without having failed: a rejected sign-in, a weak connection, a paste that didn't work. */
     val warning: Color,
+    /** Null while Colorful Replies is off or Increase Contrast is on. */
+    val replies: ReplyColors? = null,
     private val bodyTextResolver: (Double) -> Color,
 ) {
     /** Prose at [tone] (`0..1`) between canvas and text, mixed in OKLab. */
@@ -101,8 +103,16 @@ class OpenCodeColors(
 
     companion object {
         /** Resolves every semantic colour for [theme], [isDark] and [highContrast]. */
-        fun resolve(theme: AppTheme, isDark: Boolean, highContrast: Boolean = false, strongBorders: Boolean = highContrast): OpenCodeColors {
-            val v = ThemePalette.definition(theme).variant(isDark)
+        fun resolve(
+            theme: AppTheme,
+            isDark: Boolean,
+            highContrast: Boolean = false,
+            strongBorders: Boolean = highContrast,
+            pureBlack: Boolean = false,
+            colorfulReplies: Boolean = false,
+        ): OpenCodeColors {
+            val palette = ThemePalette.definition(theme).variant(isDark)
+            val v = if (pureBlack && isDark) palette.copy(canvas = ThemeRGBA(0.0, 0.0, 0.0), canvasWeak = ThemeRGBA(0.0, 0.0, 0.0)) else palette
             val system = theme == AppTheme.System
             val label = v.text
             val text = if (!system && highContrast) v.textStrong else v.text
@@ -169,6 +179,7 @@ class OpenCodeColors(
                 destructive = SystemColors.red(isDark).color,
                 danger = (if (system) SystemColors.red(isDark) else v.diffRemovedText).color,
                 warning = SystemColors.orange(isDark).color,
+                replies = if (colorfulReplies && !highContrast) ReplyColors.of(v, v.canvas.color, v.textStrong.color) else null,
                 bodyTextResolver = bodyResolver,
             )
         }

@@ -415,3 +415,7 @@ and `ellipsis` (every overflow menu) is the vertical `more_vert`, as on other An
 | `xmark` | `close` | `ms_close` | `SFSymbol.Xmark` | AttachmentCameraView, BrowserView, DrawerSearchPill, OnboardingPlaygroundControls, RequestDockView, RequestReviewView, ServerTitleView, ShareView, ShellOutputView, SinceYouLeft, TranscriptImageViewer, TuningPanelView, VoiceView |
 | `xmark.circle` | `cancel` | `ms_cancel` | `SFSymbol.XmarkCircle` | LinkPreviewViews, TuningPanelView |
 | `xmark.circle.fill` | `cancel` (fill) | `ms_cancel_fill` | `SFSymbol.XmarkCircleFill` | ModelListContent, SessionView+Attachments, SharedLocation, ShellOutputView, TranscriptEntryView |
+
+## Android only
+
+- Settings › Appearance (the mod): Colorful Replies colours a reply's headings, bold, italics, inline code and quotes from the theme's syntax colours where they read at 4.5:1 (`ReplyColors.kt`; off under Increase Contrast); Pure Black makes dark mode's canvas true black. Both off by default.

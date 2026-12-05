@@ -71,7 +71,17 @@ object DynamicSystemTheme {
     }
 
     /** The app's semantic colours for the System theme, read from the wallpaper's [scheme]. */
-    fun colors(scheme: ColorScheme, isDark: Boolean, highContrast: Boolean, strongBorders: Boolean = highContrast): OpenCodeColors {
+    /** Pure Black: the canvas and the grouped canvas, which dark wallpaper schemes tint. */
+    fun pureBlack(scheme: ColorScheme): ColorScheme =
+        scheme.copy(background = Color.Black, surface = Color.Black, surfaceDim = Color.Black, surfaceContainerLowest = Color.Black, surfaceContainer = Color.Black)
+
+    fun colors(
+        scheme: ColorScheme,
+        isDark: Boolean,
+        highContrast: Boolean,
+        strongBorders: Boolean = highContrast,
+        colorfulReplies: Boolean = false,
+    ): OpenCodeColors {
         val fixed = ThemePalette.system.variant(isDark)
         val onSurface = scheme.onSurface
         val bodyResolver: (Double) -> Color = { tone ->
@@ -121,6 +131,7 @@ object DynamicSystemTheme {
             destructive = scheme.error,
             danger = scheme.error,
             warning = SystemColors.orange(isDark).color,
+            replies = if (colorfulReplies && !highContrast) ReplyColors.of(fixed, scheme.surface, onSurface) else null,
             bodyTextResolver = bodyResolver,
         )
     }

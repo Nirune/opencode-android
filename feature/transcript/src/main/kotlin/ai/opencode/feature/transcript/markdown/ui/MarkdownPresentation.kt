@@ -406,10 +406,15 @@ object MarkdownPresentation {
      */
     private fun AnnotatedString.Builder.appendRun(run: InlineRun, options: PresentationOptions, style: MarkdownStyle, linked: Boolean) {
         val colors = style.colors
+        // Colorful Replies reaches prose only, not quotes, tables or muted text.
+        val replies = colors.replies?.takeIf { !options.secondary }
+        val prose = replies?.takeIf { options.tonesBody && options.headingLevel == null }
         val color = when {
-            run.code && !linked -> if (options.secondary) colors.secondaryText else colors.strongText
+            run.code && !linked -> if (options.secondary) colors.secondaryText else replies?.code ?: colors.strongText
             linked -> Color.Unspecified
             run.secondary -> colors.secondaryText
+            run.strong && prose != null -> prose.strong
+            run.emphasized && prose != null -> prose.emphasis
             run.strong && options.tonesBody && !options.secondary && options.headingLevel == null && style.liftsStrong -> colors.strongText
             else -> Color.Unspecified
         }

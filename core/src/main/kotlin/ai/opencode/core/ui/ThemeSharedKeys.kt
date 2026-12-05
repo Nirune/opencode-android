@@ -12,4 +12,10 @@ object ThemeSharedKeys {
 
     /** System / Light / Dark override; [AppearanceColorScheme.System] by default. */
     val appearanceColorScheme = SharedKey.appStorage("appearance-color-scheme", AppearanceColorScheme.System)
+
+    /** Dark mode's canvas is true black. */
+    val pureBlack = SharedKey.appStorage("appearance-pure-black", false)
+
+    /** Replies colour their Markdown from the theme ([ReplyColors]). */
+    val colorfulReplies = SharedKey.appStorage("appearance-colorful-replies", false)
 }

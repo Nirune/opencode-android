@@ -47,20 +47,26 @@ fun OpenCodeTheme(
     highContrast: Boolean = rememberHighContrast(),
     strongBorders: Boolean = highContrast || rememberHighContrastText(),
     reduceMotion: Boolean = rememberReduceMotion(),
+    pureBlack: Boolean = false,
+    colorfulReplies: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val isDark = appearance.resolveIsDark(isSystemInDarkTheme())
     val context = LocalContext.current
     // A wallpaper change arrives as a configuration change.
     val configuration = LocalConfiguration.current
-    val dynamicScheme: ColorScheme? = remember(theme, isDark, context, configuration) {
-        if (theme == AppTheme.System) DynamicSystemTheme.colorScheme(context, isDark) else null
-    }
-    val colors = remember(theme, isDark, highContrast, strongBorders, dynamicScheme) {
-        if (dynamicScheme != null) {
-            DynamicSystemTheme.colors(dynamicScheme, isDark, highContrast, strongBorders)
+    val dynamicScheme: ColorScheme? = remember(theme, isDark, pureBlack, context, configuration) {
+        if (theme == AppTheme.System) {
+            DynamicSystemTheme.colorScheme(context, isDark).let { if (pureBlack && isDark) DynamicSystemTheme.pureBlack(it) else it }
         } else {
-            OpenCodeColors.resolve(theme, isDark, highContrast, strongBorders)
+            null
+        }
+    }
+    val colors = remember(theme, isDark, highContrast, strongBorders, pureBlack, colorfulReplies, dynamicScheme) {
+        if (dynamicScheme != null) {
+            DynamicSystemTheme.colors(dynamicScheme, isDark, highContrast, strongBorders, colorfulReplies)
+        } else {
+            OpenCodeColors.resolve(theme, isDark, highContrast, strongBorders, pureBlack, colorfulReplies)
         }
     }
     val colorScheme = remember(colors, dynamicScheme) { dynamicScheme ?: colors.toColorScheme() }
@@ -84,7 +90,15 @@ fun OpenCodeTheme(
 fun OpenCodeAppTheme(content: @Composable () -> Unit) {
     val appearance = rememberAppAppearance()
     SystemBarAppearance(isDark = appearance.colorScheme.resolveIsDark(isSystemInDarkTheme()))
-    OpenCodeTheme(theme = appearance.theme, appearance = appearance.colorScheme, content = content)
+    val pureBlack by remember { shared(ThemeSharedKeys.pureBlack) }.flow.collectAsState()
+    val colorfulReplies by remember { shared(ThemeSharedKeys.colorfulReplies) }.flow.collectAsState()
+    OpenCodeTheme(
+        theme = appearance.theme,
+        appearance = appearance.colorScheme,
+        pureBlack = pureBlack,
+        colorfulReplies = colorfulReplies,
+        content = content,
+    )
 }
 
 /**

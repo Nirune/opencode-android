@@ -99,6 +99,8 @@ fun AppearanceSettingsView(store: SettingsStore) {
     val appTheme by remember { shared(ThemeSharedKeys.appTheme).flow }.collectAsState()
     val scheme by remember { shared(ThemeSharedKeys.appearanceColorScheme).flow }.collectAsState()
     val isDark = scheme.resolveIsDark(isSystemInDarkTheme())
+    val pureBlack by remember { shared(ThemeSharedKeys.pureBlack).flow }.collectAsState()
+    val colorfulReplies by remember { shared(ThemeSharedKeys.colorfulReplies).flow }.collectAsState()
     val send = { action: HomeSettingsFeature.Action -> store.send(SettingsFeature.Action.Settings(action)) }
     // Back from the Theme picker puts TalkBack back on the Theme row.
     val returnFocus = rememberSettingsReturnFocus(store, page = SettingsPage.Appearance)
@@ -118,6 +120,13 @@ fun AppearanceSettingsView(store: SettingsStore) {
                 onSelect = { send(HomeSettingsFeature.Action.AppearanceColorSchemeChanged(it)) },
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             )
+            if (isDark) {
+                SettingsToggleRow(
+                    stringResource(R.string.settings_appearance_pure_black),
+                    checked = pureBlack,
+                    onCheckedChange = { send(HomeSettingsFeature.Action.PureBlackChanged(it)) },
+                )
+            }
         }
         settingsSection(key = "theme") {
             // The clickable row merges its texts: "Theme", then the theme.
@@ -155,6 +164,13 @@ fun AppearanceSettingsView(store: SettingsStore) {
                     }
                 }
             }
+        }
+        settingsSection(key = "replies") {
+            SettingsToggleRow(
+                stringResource(R.string.settings_appearance_colorful_replies),
+                checked = colorfulReplies,
+                onCheckedChange = { send(HomeSettingsFeature.Action.ColorfulRepliesChanged(it)) },
+            )
         }
         settingsSection(key = "thinking", header = thinkingHeader) {
             SettingsToggleRow(

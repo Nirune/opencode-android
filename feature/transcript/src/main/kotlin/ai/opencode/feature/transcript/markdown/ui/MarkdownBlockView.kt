@@ -118,13 +118,13 @@ private fun BlockContent(kind: Kind, grown: List<TranscriptTextReveal.Arrival>, 
                 .fillMaxWidth()
                 .drawBehind {
                     drawRoundRect(
-                        colors.secondaryText.copy(alpha = colors.secondaryText.alpha * 0.5f),
+                        colors.replies?.quote ?: colors.secondaryText.copy(alpha = colors.secondaryText.alpha * 0.5f),
                         Offset.Zero, Size(3.dp.toPx(), size.height), CornerRadius(2.dp.toPx()),
                     )
                 }
                 .padding(start = TranscriptMetrics.standard, top = TranscriptMetrics.compact, bottom = TranscriptMetrics.compact),
         ) {
-            BlockText(kind, kind.text, style.bodyStyle, colors.secondaryText, grown, isGrowingTail, selection, tonesBody = false)
+            BlockText(kind, kind.text, style.bodyStyle, colors.replies?.quote ?: colors.secondaryText, grown, isGrowingTail, selection, tonesBody = false)
         }
         is Kind.Paragraph -> BlockText(kind, kind.text, style.bodyStyle, style.bodyColor, grown, isGrowingTail, selection)
         Kind.Divider ->
@@ -134,7 +134,7 @@ private fun BlockContent(kind: Kind, grown: List<TranscriptTextReveal.Arrival>, 
         is Kind.Files -> FileCards(kind.files, gap)
         is Kind.Image -> CheckedMarkdownImage(kind.source, kind.alt)
         is Kind.Heading -> BlockText(
-            kind, kind.text, style.headingStyle(kind.level), colors.strongText, grown, isGrowingTail, selection,
+            kind, kind.text, style.headingStyle(kind.level), colors.replies?.heading ?: colors.strongText, grown, isGrowingTail, selection,
             headingLevel = kind.level, modifier = Modifier.semantics { heading() },
         )
         is Kind.Code -> {
