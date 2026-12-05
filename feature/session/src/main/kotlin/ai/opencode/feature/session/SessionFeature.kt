@@ -321,6 +321,7 @@ class SessionFeature : Reducer<SessionFeature.State, SessionFeature.Action> {
         val voiceModelsByServer: Shared<Map<String, ServerVoiceModelsAnswer>> = shared(VoiceSharedKeys.voiceModelsByServer),
         val uploadUnsupportedServerIDs: Shared<Set<String>> = shared(SharedKeys.uploadUnsupportedServerIDs),
         val returnKeySends: Shared<Boolean> = shared(SharedKeys.returnKeySends),
+        val keepKeyboardOnScroll: Shared<Boolean> = shared(SharedKeys.keepKeyboardOnScroll),
         /**
          * Plain optional, not `@Presents`: the Session sheet's state outlives the sheet so the
          * header's `…` menu can run its actions without opening it, and in-flight fork/export work

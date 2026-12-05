@@ -89,6 +89,7 @@ class HomeSettingsFeature : Reducer<HomeSettingsFeature.State, HomeSettingsFeatu
         data class ReturnKeySendsChanged(val on: Boolean) : Action
         /** Settings › Appearance › Thinking. */
         data class ShowThinkingChanged(val on: Boolean) : Action
+        data class KeepKeyboardOnScrollChanged(val on: Boolean) : Action
         data class ThinkingAnimationChanged(val animation: ThinkingAnimation) : Action
         data class TranscriptVerbosityChanged(val verbosity: TranscriptVerbosity) : Action
         data class AgentSelectionChanged(val on: Boolean) : Action
@@ -227,6 +228,7 @@ class HomeSettingsFeature : Reducer<HomeSettingsFeature.State, HomeSettingsFeatu
             }
             is Action.ReturnKeySendsChanged -> setShared(SharedKeys.returnKeySends, action.on)
             is Action.ShowThinkingChanged -> setShared(SharedKeys.showThinking, action.on)
+            is Action.KeepKeyboardOnScrollChanged -> setShared(SharedKeys.keepKeyboardOnScroll, action.on)
             is Action.ThinkingAnimationChanged -> setShared(SharedKeys.thinkingAnimation, action.animation.rawValue)
             is Action.TranscriptVerbosityChanged -> setShared(SharedKeys.transcriptVerbosity, action.verbosity)
             is Action.AgentSelectionChanged -> setShared(SharedKeys.agentSelection, action.on)

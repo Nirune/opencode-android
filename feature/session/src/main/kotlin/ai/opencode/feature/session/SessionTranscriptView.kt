@@ -222,15 +222,16 @@ fun SessionTranscriptView(
     // The reader's drag takes the list: the keyboard goes (iOS `scrollViewWillBeginDragging`
     // calls `dismissKeyboard`), once per gesture. Programmatic scrolls and flings don't count.
     // A drag borrowed from a pill over the list dismisses the keyboard too (iOS: it begins the list's drag).
-    SideEffect { scrollEdgeBridge.borrowedDrag.onBegan = { host?.dismissComposerKeyboard() } }
-    val dismissOnDrag = remember(host) {
+    val dismissForDrag = remember(store, host) { { if (!store.state.keepKeyboardOnScroll.value) host?.dismissComposerKeyboard() } }
+    SideEffect { scrollEdgeBridge.borrowedDrag.onBegan = dismissForDrag }
+    val dismissOnDrag = remember(dismissForDrag) {
         object : NestedScrollConnection {
             var dismissed = false
 
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 if (source == NestedScrollSource.UserInput && available.y != 0f && !dismissed) {
                     dismissed = true
-                    host?.dismissComposerKeyboard()
+                    dismissForDrag()
                 }
                 return Offset.Zero
             }

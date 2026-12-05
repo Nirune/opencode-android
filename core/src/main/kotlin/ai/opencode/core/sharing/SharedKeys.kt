@@ -37,6 +37,9 @@ object SharedKeys {
      */
     val returnKeySends = SharedKey.appStorage("return-key-sends", false)
 
+    /** Settings › Appearance › Keep Keyboard While Scrolling. Off: a drag on the transcript closes it. */
+    val keepKeyboardOnScroll = SharedKey.appStorage("keep-keyboard-on-scroll", false)
+
     /** Settings › Appearance › Show Thinking: the transcript shows the model's thoughts. On by default. */
     val showThinking = SharedKey.appStorage("show-thinking", true)
 

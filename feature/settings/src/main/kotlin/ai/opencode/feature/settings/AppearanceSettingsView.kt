@@ -105,6 +105,7 @@ fun AppearanceSettingsView(store: SettingsStore) {
     val modeHeader = stringResource(R.string.settings_appearance_mode_header)
     val showThinking by remember { shared(SharedKeys.showThinking).flow }.collectAsState()
     val thinking by remember { shared(SharedKeys.thinkingAnimation).flow }.collectAsState()
+    val keepsKeyboard by remember { shared(SharedKeys.keepKeyboardOnScroll).flow }.collectAsState()
     val thinkingHeader = stringResource(R.string.settings_appearance_thinking_header)
     val thinkingOptions = ThinkingAnimation.entries.map { SettingsMenuOption(it, stringResource(it.titleRes)) }
 
@@ -172,6 +173,13 @@ fun AppearanceSettingsView(store: SettingsStore) {
                 )
                 ThinkingPreview(selected)
             }
+        }
+        settingsSection(key = "keyboard") {
+            SettingsToggleRow(
+                stringResource(R.string.settings_appearance_keep_keyboard),
+                checked = keepsKeyboard,
+                onCheckedChange = { send(HomeSettingsFeature.Action.KeepKeyboardOnScrollChanged(it)) },
+            )
         }
     }
 }

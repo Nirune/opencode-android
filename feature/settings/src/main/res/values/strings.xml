@@ -4,6 +4,7 @@
     <string name="settings_appearance_title">Appearance</string>
     <string name="settings_appearance_mode_header">Mode</string>
     <string name="settings_appearance_theme">Theme</string>
+    <string name="settings_appearance_keep_keyboard">Keep Keyboard While Scrolling</string>
     <string name="settings_appearance_thinking_header">Thinking</string>
     <string name="settings_appearance_thinking_animation">Animation</string>
     <string name="settings_appearance_thinking_shimmer">Shimmer</string>
