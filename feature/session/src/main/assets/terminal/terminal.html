@@ -72,6 +72,15 @@
   const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
   const endPinch = () => { pinch = null; AndroidTerminal.fontSize(term.options.fontSize) }
 
+  // A full-screen or mouse-reading program draws its own scrolling: it gets wheel turns instead.
+  function scroll(lines, at) {
+    if (term.modes.mouseTrackingMode === 'none' && term.buffer.active.type === 'normal') return term.scrollLines(lines)
+    const screen = term.element.querySelector('.xterm-screen')
+    for (let i = 0; i < Math.abs(lines); i++) {
+      screen.dispatchEvent(new WheelEvent('wheel', { deltaY: Math.sign(lines), deltaMode: WheelEvent.DOM_DELTA_LINE, clientX: at.x, clientY: at.y, bubbles: true, cancelable: true }))
+    }
+  }
+
   container.addEventListener('touchstart', event => {
     const down = new Set(Array.from(event.touches, touch => touch.identifier))
     for (const id of fingers.keys()) if (!down.has(id)) fingers.delete(id)
@@ -112,7 +121,7 @@
     const line = container.clientHeight / term.rows
     const lines = Math.trunc(travel / line)
     if (lines !== 0) {
-      term.scrollLines(lines)
+      scroll(lines, finger)
       travel -= lines * line
     }
   }, { passive: false })
@@ -132,7 +141,7 @@
   function placeThumb() {
     const buffer = term.buffer.active
     const track = container.clientHeight
-    if (buffer.baseY === 0) { thumb.style.display = 'none'; return }
+    if (buffer.type !== 'normal' || buffer.baseY === 0) { thumb.style.display = 'none'; return }
     const height = Math.min(track, Math.max(48, track * term.rows / (buffer.baseY + term.rows)))
     thumb.style.display = 'block'
     thumb.style.height = height + 'px'
