@@ -3,6 +3,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="stylesheet" href="xterm.css">
 <style>
+  @font-face { font-family: "Symbols Nerd Font Mono"; src: url("SymbolsNerdFontMono-Regular.ttf"); }
+  .xterm .scrollbar { opacity: .35; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
   #terminal { position: fixed; top: 4px; bottom: 0; left: 8px; right: 4px; }
 </style>
@@ -10,40 +12,78 @@
 <script src="xterm.js"></script>
 <script src="addon-fit.js"></script>
 <script>
+  const symbols = '"Symbols Nerd Font Mono"'
   const container = document.getElementById('terminal')
-  const term = new Terminal({ fontFamily: 'monospace', fontSize: 12, cursorBlink: true, scrollback: 5000 })
+  // The contrast floor keeps a program's own color pairs readable on any theme.
+  const term = new Terminal({ fontFamily: 'monospace, ' + symbols, fontSize: 12, cursorBlink: true, scrollback: 5000, minimumContrastRatio: 3 })
   const fit = new FitAddon.FitAddon()
   term.loadAddon(fit)
-  term.open(container)
-  // A hardware keyboard's Shift+Return breaks the line: Return alone has no shifted code.
-  term.attachCustomKeyEventHandler(event => {
-    if (event.key !== 'Enter' || !event.shiftKey) return true
-    if (event.type === 'keydown') AndroidTerminal.input('\x1b\r')
-    event.preventDefault()
-    return false
-  })
 
   let applicationCursor = false
-  term.onData(data => AndroidTerminal.input(data))
+  let replaying = false
+  // Replayed output asks questions that were answered long ago.
+  term.onData(data => { if (!replaying) AndroidTerminal.input(data) })
   term.onResize(size => AndroidTerminal.size(size.cols, size.rows))
 
-  function writeOutput(text) {
+  function writeOutput(text, isReplay) {
+    if (isReplay) term.write('', () => { replaying = true })
     term.write(text, () => {
+      replaying = false
       const mode = term.modes.applicationCursorKeysMode
       if (mode !== applicationCursor) AndroidTerminal.cursorMode(applicationCursor = mode)
     })
   }
   function pasteText(text) { term.paste(text) }
   function focusTerminal() { term.focus() }
-  function setColors(background, foreground) {
-    term.options.theme = { background, foreground, cursor: foreground, cursorAccent: background, selectionBackground: foreground + '40' }
-    document.body.style.background = background
+  function setTheme(theme) {
+    term.options.theme = theme
+    document.body.style.background = theme.background
+  }
+  function setFontSize(size) {
+    if (term.options.fontSize === size) return
+    term.options.fontSize = size
+    fit.fit()
+  }
+  function screenText() {
+    const buffer = term.buffer.active
+    const lines = []
+    for (let i = 0; i < buffer.length; i++) {
+      const line = buffer.getLine(i)
+      const text = line.translateToString(!buffer.getLine(i + 1)?.isWrapped)
+      if (line.isWrapped && lines.length) lines[lines.length - 1] += text
+      else lines.push(text)
+    }
+    return lines.join('\n').trimEnd()
   }
 
+  const distance = touches => Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY)
+  let start = null
   let lastY = null
   let travel = 0
-  container.addEventListener('touchstart', event => { lastY = event.touches[0].clientY; travel = 0 }, { passive: true })
+  let pinch = null
+  let press = null
+  const cancelPress = () => { clearTimeout(press); press = null }
+
+  container.addEventListener('touchstart', event => {
+    cancelPress()
+    if (event.touches.length === 2) {
+      pinch = { distance: distance(event.touches), size: term.options.fontSize }
+      lastY = null
+    } else if (event.touches.length === 1) {
+      start = { x: event.touches[0].clientX, y: event.touches[0].clientY }
+      lastY = start.y
+      travel = 0
+      press = setTimeout(() => { lastY = null; AndroidTerminal.longPress() }, 500)
+    }
+  }, { passive: true })
   container.addEventListener('touchmove', event => {
+    event.preventDefault()
+    if (pinch && event.touches.length === 2) {
+      const size = Math.round(pinch.size * distance(event.touches) / pinch.distance)
+      setFontSize(Math.min(24, Math.max(8, size)))
+      return
+    }
+    if (start && Math.hypot(event.touches[0].clientX - start.x, event.touches[0].clientY - start.y) > 8) cancelPress()
     if (lastY === null) return
     const y = event.touches[0].clientY
     travel += lastY - y
@@ -54,12 +94,31 @@
       term.scrollLines(lines)
       travel -= lines * line
     }
-    event.preventDefault()
   }, { passive: false })
-  container.addEventListener('touchend', () => { lastY = null }, { passive: true })
+  const touchEnd = event => {
+    cancelPress()
+    lastY = null
+    if (pinch && event.touches.length < 2) {
+      pinch = null
+      AndroidTerminal.fontSize(term.options.fontSize)
+    }
+  }
+  container.addEventListener('touchend', touchEnd, { passive: true })
+  container.addEventListener('touchcancel', touchEnd, { passive: true })
 
-  new ResizeObserver(() => fit.fit()).observe(container)
-  fit.fit()
-  AndroidTerminal.ready()
-  AndroidTerminal.size(term.cols, term.rows)
+  // The symbols load first, so the first frame measures and draws them.
+  document.fonts.load('12px ' + symbols, '\ue0b0').catch(() => {}).then(() => {
+    term.open(container)
+    // A hardware keyboard's Shift+Return breaks the line: Return alone has no shifted code.
+    term.attachCustomKeyEventHandler(event => {
+      if (event.key !== 'Enter' || !event.shiftKey) return true
+      if (event.type === 'keydown') AndroidTerminal.input('\x1b\r')
+      event.preventDefault()
+      return false
+    })
+    new ResizeObserver(() => fit.fit()).observe(container)
+    fit.fit()
+    AndroidTerminal.ready()
+    AndroidTerminal.size(term.cols, term.rows)
+  })
 </script>

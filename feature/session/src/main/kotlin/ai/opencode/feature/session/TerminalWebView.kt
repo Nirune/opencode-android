@@ -11,11 +11,10 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
+import org.json.JSONTokener
 
 /** xterm.js, bundled under `assets/terminal`, drawing one shell. It never touches the network. */
 @SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
@@ -24,11 +23,18 @@ internal class TerminalWebView(
     private val io: TerminalIO,
     private val keyboard: TerminalKeyboard,
     private val onSize: (TerminalFeature.Size) -> Unit,
+    private val onFontSize: (Int) -> Unit,
+    private val onLongPress: () -> Unit,
 ) : WebView(context), TerminalScreen {
-    private val pending = StringBuilder()
+    private class Segment(val isReplay: Boolean) {
+        val text = StringBuilder()
+    }
+
+    private val pending = mutableListOf<Segment>()
     private var isReady = false
     private var isScheduled = false
-    private var colors: Pair<Int, Int>? = null
+    private var theme: String? = null
+    private var fontSize: Int? = null
 
     init {
         settings.javaScriptEnabled = true
@@ -36,6 +42,9 @@ internal class TerminalWebView(
         settings.allowContentAccess = false
         settings.blockNetworkLoads = true
         setBackgroundColor(android.graphics.Color.TRANSPARENT)
+        // The page reads long presses itself.
+        setOnLongClickListener { true }
+        isHapticFeedbackEnabled = false
         webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
         }
@@ -50,6 +59,7 @@ internal class TerminalWebView(
             post {
                 isReady = true
                 applyTheme()
+                applyFontSize()
                 io.attach(this@TerminalWebView)
                 requestFocus()
                 run("focusTerminal()")
@@ -64,6 +74,19 @@ internal class TerminalWebView(
         @JavascriptInterface
         fun size(cols: Int, rows: Int) {
             if (cols > 0 && rows > 0) post { onSize(TerminalFeature.Size(cols, rows)) }
+        }
+
+        @JavascriptInterface
+        fun fontSize(size: Int) {
+            post {
+                fontSize = size
+                onFontSize(size)
+            }
+        }
+
+        @JavascriptInterface
+        fun longPress() {
+            post { onLongPress() }
         }
 
         @JavascriptInterface
@@ -99,29 +122,36 @@ internal class TerminalWebView(
         }
     }
 
-    fun theme(background: Color, foreground: Color) {
-        val next = background.toArgb() to foreground.toArgb()
-        if (next == colors) return
-        colors = next
-        if (isReady) applyTheme()
+    fun theme(json: String) {
+        if (json == theme) return
+        theme = json
+        applyTheme()
+    }
+
+    fun textSize(size: Int) {
+        if (size == fontSize) return
+        fontSize = size
+        applyFontSize()
     }
 
     private fun applyTheme() {
-        val (background, foreground) = colors ?: return
-        run("setColors('${css(background)}','${css(foreground)}')")
+        theme?.let { run("setTheme($it)") }
     }
 
-    private fun css(argb: Int) = "#%06X".format(argb and 0xFFFFFF)
+    private fun applyFontSize() {
+        fontSize?.let { run("setFontSize($it)") }
+    }
 
-    override fun write(text: String) = enqueue(text)
+    override fun write(text: String, isReplay: Boolean) = enqueue(text, isReplay)
 
     // RIS travels in the output stream, so it can't overtake or trail the text around it.
-    override fun reset() = enqueue("\u001bc", replacing = true)
+    override fun reset() = enqueue("\u001bc", isReplay = true, replacing = true)
 
-    private fun enqueue(text: String, replacing: Boolean = false) {
+    private fun enqueue(text: String, isReplay: Boolean, replacing: Boolean = false) {
         val first = synchronized(pending) {
-            if (replacing) pending.setLength(0)
-            pending.append(text)
+            if (replacing) pending.clear()
+            val last = pending.lastOrNull()?.takeIf { it.isReplay == isReplay } ?: Segment(isReplay).also(pending::add)
+            last.text.append(text)
             !isScheduled.also { isScheduled = true }
         }
         // One call for everything that arrived since the last one ran.
@@ -129,11 +159,21 @@ internal class TerminalWebView(
     }
 
     private fun flush() {
-        val text = synchronized(pending) {
+        val segments = synchronized(pending) {
             isScheduled = false
-            pending.toString().also { pending.setLength(0) }
+            pending.toList().also { pending.clear() }
         }
-        if (text.isNotEmpty()) run("writeOutput(${JSONObject.quote(text)})")
+        for (segment in segments) run("writeOutput(${JSONObject.quote(segment.text.toString())}, ${segment.isReplay})")
+    }
+
+    override fun read(result: (String) -> Unit) {
+        post {
+            if (!isReady) {
+                result("")
+            } else {
+                evaluateJavascript("screenText()") { result(JSONTokener(it).nextValue() as? String ?: "") }
+            }
+        }
     }
 
     override fun paste(text: String) {

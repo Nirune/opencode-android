@@ -36,7 +36,8 @@ data class OpenCodeTerminal(val id: String, val title: String = "", val status: 
 sealed interface TerminalEvent {
     /** The socket is up; [send] types into the shell. */
     class Opened(val send: (String) -> Boolean) : TerminalEvent
-    data class Output(val text: String) : TerminalEvent
+    /** [isReplay] marks output the server kept from before this connection. */
+    data class Output(val text: String, val isReplay: Boolean = false) : TerminalEvent
     /** [code] is the close code, null when the connection broke. */
     data class Closed(val code: Int?) : TerminalEvent {
         val shellEnded: Boolean get() = code == NORMAL || code == GONE
@@ -120,6 +121,7 @@ class TerminalClient(
             )
 
         private fun socket(client: OkHttpClient, request: Request): Flow<TerminalEvent> = callbackFlow {
+            var isReplay = true
             val socket = client.newWebSocket(
                 request,
                 object : WebSocketListener() {
@@ -128,12 +130,13 @@ class TerminalClient(
                     }
 
                     override fun onMessage(webSocket: WebSocket, text: String) {
-                        trySend(TerminalEvent.Output(text))
+                        trySend(TerminalEvent.Output(text, isReplay))
                     }
 
                     override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
-                        // A leading zero byte marks the server's replay cursor, not output.
-                        if (bytes.size > 0 && bytes[0] != 0.toByte()) trySend(TerminalEvent.Output(bytes.utf8()))
+                        // A leading zero byte marks the server's replay cursor, which ends the replay.
+                        if (bytes.size > 0 && bytes[0] == 0.toByte()) isReplay = false
+                        else if (bytes.size > 0) trySend(TerminalEvent.Output(bytes.utf8(), isReplay))
                     }
 
                     override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {

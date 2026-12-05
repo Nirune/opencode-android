@@ -314,6 +314,9 @@
     <string name="session_terminal_end_shell">End Shell</string>
     <string name="session_terminal_end_title">End this shell?</string>
     <string name="session_terminal_end_message">Anything running in it stops.</string>
+    <string name="session_terminal_shell">Shell %1$d</string>
+    <string name="session_terminal_select">Select</string>
+    <string name="session_terminal_copy_all">Copy All</string>
     <string name="session_terminal_paste">Paste</string>
     <string name="session_terminal_keyboard">Show or Hide Keyboard</string>
     <string name="session_terminal_key_left">Left Arrow</string>

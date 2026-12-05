@@ -1,5 +1,7 @@
 package ai.opencode.feature.session
 
+import ai.opencode.core.sharing.SharedKeys
+import ai.opencode.core.sharing.shared
 import ai.opencode.core.dependencies.dependency
 import ai.opencode.core.store.PresentationAction
 import ai.opencode.core.haptics.HapticsClient
@@ -146,7 +148,8 @@ internal fun SessionFeature.reduceBrowserAndBackgroundWork(state: State, action:
             Reduced(state)
         } else {
             dependency(HapticsClient).play(Haptic.tap)
-            Reduced(state.copy(terminal = TerminalFeature.State(server = state.server, directory = session.directory)))
+            val fontSize = shared(SharedKeys.terminalFontSize).value
+            Reduced(state.copy(terminal = TerminalFeature.State(server = state.server, directory = session.directory, fontSize = fontSize)))
         }
     }
 

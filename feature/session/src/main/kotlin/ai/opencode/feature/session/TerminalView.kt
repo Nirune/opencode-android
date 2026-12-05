@@ -1,5 +1,6 @@
 package ai.opencode.feature.session
 
+import ai.opencode.core.R as CoreR
 import ai.opencode.core.dependencies.dependency
 import ai.opencode.core.haptics.Haptic
 import ai.opencode.core.haptics.HapticsClient
@@ -10,6 +11,7 @@ import ai.opencode.core.store.PresentationAction
 import ai.opencode.core.store.StoreOf
 import ai.opencode.core.store.observe
 import ai.opencode.core.ui.OpenCodeAlertDialog
+import ai.opencode.core.ui.OpenCodeFonts
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeIconButton
 import ai.opencode.core.ui.OpenCodeIconButtonStyle
@@ -53,6 +55,9 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -75,7 +80,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import ai.opencode.core.R as CoreR
+import androidx.lifecycle.compose.LifecycleResumeEffect
 
 /** The terminal pushed over the session. System Back leaves it with the shell still running. */
 @Composable
@@ -113,7 +118,13 @@ private fun TerminalContent(state: TerminalFeature.State, send: (TerminalFeature
     val colors = OpenCodeTheme.colors
     val title = stringResource(R.string.session_terminal_title)
     val keyboard = remember(state.io) { TerminalKeyboard() }
+    val haptics = remember { dependency(HapticsClient) }
     LaunchedEffect(state.io) { send(TerminalFeature.Action.Task) }
+    LifecycleResumeEffect(state.io) {
+        send(TerminalFeature.Action.Resumed)
+        onPauseOrDispose {}
+    }
+    BackHandler(enabled = state.selection != null) { send(TerminalFeature.Action.SelectionDismissed) }
     Column(
         Modifier
             .fillMaxSize()
@@ -140,6 +151,12 @@ private fun TerminalContent(state: TerminalFeature.State, send: (TerminalFeature
             navigation = { OpenCodeTopBarBackButton(onClick = close) },
             actions = {
                 OpenCodeIconButton(
+                    SFSymbol.Plus,
+                    contentDescription = stringResource(R.string.session_terminal_new_shell),
+                    onClick = { send(TerminalFeature.Action.NewShellTapped) },
+                    style = OpenCodeIconButtonStyle.Standard,
+                )
+                OpenCodeIconButton(
                     SFSymbol.Trash,
                     contentDescription = stringResource(R.string.session_terminal_end_shell),
                     onClick = { send(TerminalFeature.Action.EndTapped) },
@@ -148,18 +165,42 @@ private fun TerminalContent(state: TerminalFeature.State, send: (TerminalFeature
                 )
             },
         )
+        if (state.shells.size > 1) TerminalTabs(state.shells, state.terminalID) { send(TerminalFeature.Action.ShellTapped(it)) }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            val background = colors.canvas
-            val foreground = colors.text
+            val theme = terminalTheme(colors)
             AndroidView(
-                factory = { context -> TerminalWebView(context, state.io, keyboard) { send(TerminalFeature.Action.SizeChanged(it)) } },
-                update = { it.theme(background, foreground) },
+                factory = { context ->
+                    TerminalWebView(
+                        context, state.io, keyboard,
+                        onSize = { send(TerminalFeature.Action.SizeChanged(it)) },
+                        onFontSize = { send(TerminalFeature.Action.FontSizeChanged(it)) },
+                        onLongPress = {
+                            haptics.play(Haptic.tap)
+                            send(TerminalFeature.Action.SelectTapped)
+                        },
+                    )
+                },
+                update = {
+                    it.theme(theme)
+                    it.textSize(state.fontSize)
+                },
                 onRelease = { it.release() },
                 modifier = Modifier.fillMaxSize(),
             )
             TerminalStatus(state.phase, { send(TerminalFeature.Action.RetryTapped) }, Modifier.align(Alignment.TopCenter))
+            state.selection?.let { text ->
+                TerminalSelection(
+                    text,
+                    copyAll = { send(TerminalFeature.Action.CopyAllTapped) },
+                    done = { send(TerminalFeature.Action.SelectionDismissed) },
+                )
+            }
         }
-        TerminalKeyBar(keyboard, state.io, paste = { send(TerminalFeature.Action.PasteTapped) })
+        TerminalKeyBar(
+            keyboard, state.io,
+            select = { send(TerminalFeature.Action.SelectTapped) },
+            paste = { send(TerminalFeature.Action.PasteTapped) },
+        )
     }
     if (state.isConfirmingEnd) {
         OpenCodeAlertDialog(
@@ -177,6 +218,59 @@ private fun TerminalContent(state: TerminalFeature.State, send: (TerminalFeature
             title = { Text(stringResource(R.string.session_terminal_end_title)) },
             text = { Text(stringResource(R.string.session_terminal_end_message)) },
         )
+    }
+}
+
+/** The running shells, numbered oldest first. */
+@Composable
+private fun TerminalTabs(shells: List<String>, selected: String?, select: (String) -> Unit) {
+    val colors = OpenCodeTheme.colors
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        shells.forEachIndexed { index, id ->
+            val isSelected = id == selected
+            Box(
+                Modifier
+                    .heightIn(min = 48.dp)
+                    .clip(OpenCodeShape.control)
+                    .background(if (isSelected) colors.text.copy(alpha = 0.12f) else colors.canvas)
+                    .openCodeHairline(OpenCodeShape.control)
+                    .selectable(selected = isSelected, role = Role.Tab) { select(id) }
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(R.string.session_terminal_shell, index + 1),
+                    style = OpenCodeTextStyles.subheadline,
+                    color = if (isSelected) colors.text else colors.secondaryText,
+                )
+            }
+        }
+    }
+}
+
+/** The screen's text under Android's own selection handles. */
+@Composable
+private fun TerminalSelection(text: String, copyAll: () -> Unit, done: () -> Unit) {
+    val colors = OpenCodeTheme.colors
+    val scroll = rememberScrollState()
+    // Opens on the newest lines.
+    LaunchedEffect(scroll.maxValue) { if (scroll.maxValue != Int.MAX_VALUE) scroll.scrollTo(scroll.maxValue) }
+    Column(Modifier.fillMaxSize().background(colors.canvas).clickable(interactionSource = null, indication = null) {}) {
+        SelectionContainer(Modifier.weight(1f).fillMaxWidth()) {
+            Text(
+                text,
+                Modifier.verticalScroll(scroll).padding(horizontal = 12.dp, vertical = 8.dp),
+                style = OpenCodeTextStyles.footnote.copy(fontFamily = OpenCodeFonts.monospace),
+                color = colors.text,
+            )
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+            OpenCodeSecondaryButton(onClick = copyAll) { Text(stringResource(R.string.session_terminal_copy_all)) }
+            OpenCodeSecondaryButton(onClick = done) { Text(stringResource(CoreR.string.common_done)) }
+        }
     }
 }
 
@@ -207,7 +301,7 @@ private fun TerminalStatus(phase: TerminalFeature.Phase, retry: () -> Unit, modi
 }
 
 @Composable
-private fun TerminalKeyBar(keyboard: TerminalKeyboard, io: TerminalIO, paste: () -> Unit) {
+private fun TerminalKeyBar(keyboard: TerminalKeyboard, io: TerminalIO, select: () -> Unit, paste: () -> Unit) {
     val haptics = remember { dependency(HapticsClient) }
     fun key(key: TerminalKey) {
         haptics.play(Haptic.tap)
@@ -237,7 +331,11 @@ private fun TerminalKeyBar(keyboard: TerminalKeyboard, io: TerminalIO, paste: ()
         TerminalKeyCap("↑", stringResource(R.string.session_terminal_key_up)) { key(TerminalKey.Up) }
         TerminalKeyCap("→", stringResource(R.string.session_terminal_key_right)) { key(TerminalKey.Right) }
         for (symbol in listOf("/", "-", "|", "~")) TerminalKeyCap(symbol) { type(symbol) }
-        TerminalKeyCap(null, stringResource(R.string.session_terminal_paste), symbol = SFSymbol.SquareOnSquare) {
+        TerminalKeyCap(stringResource(R.string.session_terminal_select)) {
+            haptics.play(Haptic.tap)
+            select()
+        }
+        TerminalKeyCap(stringResource(R.string.session_terminal_paste)) {
             haptics.play(Haptic.tap)
             paste()
         }

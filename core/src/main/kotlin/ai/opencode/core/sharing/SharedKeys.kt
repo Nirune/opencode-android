@@ -61,6 +61,9 @@ object SharedKeys {
     /** Raise to Talk: raising the phone to your ear on a session starts an earpiece call. Off by default. */
     val raiseToTalk = SharedKey.appStorage("raise-to-talk", false)
 
+    /** The Terminal's text size in CSS pixels, set by pinching it. */
+    val terminalFontSize = SharedKey.appStorage("terminal-font-size", 12)
+
     /** Settings › Appearance › Thinking: how a Thinking row moves, a [ThinkingAnimation.rawValue]. */
     val thinkingAnimation = SharedKey.appStorage("thinking-animation", ThinkingAnimation.Shimmer.rawValue)
 
