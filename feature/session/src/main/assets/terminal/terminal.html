@@ -1,0 +1,58 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="xterm.css">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+  #terminal { position: fixed; top: 4px; bottom: 0; left: 8px; right: 4px; }
+</style>
+<div id="terminal"></div>
+<script src="xterm.js"></script>
+<script src="addon-fit.js"></script>
+<script>
+  const container = document.getElementById('terminal')
+  const term = new Terminal({ fontFamily: 'monospace', fontSize: 12, cursorBlink: true, scrollback: 5000 })
+  const fit = new FitAddon.FitAddon()
+  term.loadAddon(fit)
+  term.open(container)
+
+  let applicationCursor = false
+  term.onData(data => AndroidTerminal.input(data))
+  term.onResize(size => AndroidTerminal.size(size.cols, size.rows))
+
+  function writeOutput(text) {
+    term.write(text, () => {
+      const mode = term.modes.applicationCursorKeysMode
+      if (mode !== applicationCursor) AndroidTerminal.cursorMode(applicationCursor = mode)
+    })
+  }
+  function pasteText(text) { term.paste(text) }
+  function focusTerminal() { term.focus() }
+  function setColors(background, foreground) {
+    term.options.theme = { background, foreground, cursor: foreground, cursorAccent: background, selectionBackground: foreground + '40' }
+    document.body.style.background = background
+  }
+
+  let lastY = null
+  let travel = 0
+  container.addEventListener('touchstart', event => { lastY = event.touches[0].clientY; travel = 0 }, { passive: true })
+  container.addEventListener('touchmove', event => {
+    if (lastY === null) return
+    const y = event.touches[0].clientY
+    travel += lastY - y
+    lastY = y
+    const line = container.clientHeight / term.rows
+    const lines = Math.trunc(travel / line)
+    if (lines !== 0) {
+      term.scrollLines(lines)
+      travel -= lines * line
+    }
+    event.preventDefault()
+  }, { passive: false })
+  container.addEventListener('touchend', () => { lastY = null }, { passive: true })
+
+  new ResizeObserver(() => fit.fit()).observe(container)
+  fit.fit()
+  AndroidTerminal.ready()
+  AndroidTerminal.size(term.cols, term.rows)
+</script>

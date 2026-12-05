@@ -79,7 +79,7 @@ class ExperimentalFeatureTests {
 
     @Test
     fun everyExperimentSitsInOneGroupInAStableOrder() {
-        assertEquals(listOf(ExperimentalGroup.composer, ExperimentalGroup.calls, ExperimentalGroup.drawer, ExperimentalGroup.transcript), ExperimentalGroup.entries)
+        assertEquals(listOf(ExperimentalGroup.composer, ExperimentalGroup.calls, ExperimentalGroup.drawer, ExperimentalGroup.transcript, ExperimentalGroup.session), ExperimentalGroup.entries)
         assertEquals(
             ExperimentalFeature.allCases.filter { it.group != null }.toSet(),
             ExperimentalGroup.entries.flatMap { it.features }.toSet(),
@@ -103,7 +103,8 @@ class ExperimentalFeatureTests {
             ExperimentalGroup.drawer.features,
         )
         assertEquals(listOf(ExperimentalFeature.inAppBrowser), ExperimentalGroup.transcript.features)
-        assertEquals(listOf("Composer", "Calls", "Drawer", "Transcript"), ExperimentalGroup.entries.map { it.title })
+        assertEquals(listOf(ExperimentalFeature.terminal), ExperimentalGroup.session.features)
+        assertEquals(listOf("Composer", "Calls", "Drawer", "Transcript", "Session"), ExperimentalGroup.entries.map { it.title })
     }
 
     /** Removed experiments and ones now always on leave no switch behind, whatever was saved. */

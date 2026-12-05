@@ -23,7 +23,7 @@ val ExperimentalFeature.systemImage: String get() = symbol
 
 /** Settings › Experimental's sections, in order, all open. */
 enum class ExperimentalGroup {
-    composer, calls, drawer, transcript;
+    composer, calls, drawer, transcript, session;
 
     val id: String get() = name
 
@@ -33,6 +33,7 @@ enum class ExperimentalGroup {
             calls -> localized(R.string.core_experiment_group_calls_title)
             transcript -> localized(R.string.core_experiment_group_transcript_title)
             drawer -> localized(R.string.core_experiment_group_drawer_title)
+            session -> localized(R.string.core_experiment_group_session_title)
         }
 
     /** The group's experiments, in Settings order. */

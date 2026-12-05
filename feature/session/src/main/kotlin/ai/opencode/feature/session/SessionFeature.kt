@@ -328,6 +328,7 @@ class SessionFeature : Reducer<SessionFeature.State, SessionFeature.Action> {
          */
         val sessionSheet: SessionSheetFeature.State? = null,
         /** Session Media's page over the session, on its filter; null while it's closed. */
+        val terminal: TerminalFeature.State? = null,
         val sessionMediaFilter: SessionMedia.Filter? = null,
         /** Media as tiles or a list; kept while the screen lives, across the viewer, tabs and reopening. */
         val sessionMediaLayout: SessionMedia.Layout = SessionMedia.Layout.tiles,
@@ -709,6 +710,8 @@ class SessionFeature : Reducer<SessionFeature.State, SessionFeature.Action> {
         /** A row's Stop settled; [id] is the script's job or the subagent's session. */
         data class BackgroundStopFinished(val id: String, val isSubagent: Boolean, val failed: Boolean) : Action
         data class ShellOutput(val action: PresentationAction<ShellOutputFeature.Action>) : Action
+        data object TerminalTapped : Action
+        data class Terminal(val action: PresentationAction<TerminalFeature.Action>) : Action
         data class BackgroundHintElapsed(val key: String) : Action
         data object MoveToBackgroundTapped : Action
         data class MoveToBackgroundFinished(

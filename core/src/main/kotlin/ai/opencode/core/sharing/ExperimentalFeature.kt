@@ -67,6 +67,13 @@ enum class ExperimentalFeature(
     // Transcript
     inAppBrowser("in-app-browser", R.string.core_experiment_in_app_browser_title, ExperimentalGroup.transcript, "safari"),
 
+    // Session
+    terminal(
+        "terminal", R.string.core_experiment_terminal_title, ExperimentalGroup.session, "terminal",
+        // Opens a shell on the computer.
+        joinsAll = false,
+    ),
+
     // Removed; kept only until the modules that still read them port the removal.
 
     /** Never on. */

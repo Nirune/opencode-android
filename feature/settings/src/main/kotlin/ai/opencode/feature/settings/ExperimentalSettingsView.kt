@@ -37,7 +37,7 @@ import kotlinx.coroutines.delay
 
 /**
  * Settings › Experimental, All Experiments in its own section, then the experimental switches in
- * open groups (Composer, Calls, Drawer, Transcript); a group with one row has no header. Sound
+ * open groups (Composer, Calls, Drawer, Transcript, Session); a group with one row has no header. Sound
  * Effects' volume and send rows sit under the drawer's switches while it's on. Opened for one
  * experiment (What’s New), it scrolls to that row and briefly highlights it (1.2 s, then a 0.6 s
  * ease-out).
@@ -121,6 +121,9 @@ fun ExperimentalSettingsView(store: SettingsStore, focus: ExperimentalFeature?) 
         settingsSection(key = ExperimentalGroup.transcript, header = header(ExperimentalGroup.transcript)) {
             toggles(ExperimentalGroup.transcript, leadingDivider = false)
         }
+        settingsSection(key = ExperimentalGroup.session, header = header(ExperimentalGroup.session)) {
+            toggles(ExperimentalGroup.session, leadingDivider = false)
+        }
     }
 }
 
@@ -175,6 +178,7 @@ val ExperimentalGroup.tint: SettingsTint
         ExperimentalGroup.calls -> SettingsTint.Green
         ExperimentalGroup.transcript -> SettingsTint.Orange
         ExperimentalGroup.drawer -> SettingsTint.Purple
+        ExperimentalGroup.session -> SettingsTint.Gray
     }
 
 /**

@@ -1,5 +1,7 @@
 package ai.opencode.feature.session
 
+import ai.opencode.core.sharing.ExperimentalFeature
+import ai.opencode.core.sharing.experimental
 import ai.opencode.core.strings.localized
 import ai.opencode.core.R as CoreR
 
@@ -473,6 +475,7 @@ private fun SessionMenu(
     send: (Action) -> Unit,
 ) {
     val developerMode by remember { shared(SharedKeys.developerMode) }.flow.collectAsState()
+    val terminalEnabled by remember { shared(experimental(ExperimentalFeature.terminal)) }.flow.collectAsState()
     var exportOpen by remember(expanded) { mutableStateOf(false) }
     fun menu(action: SessionSheetFeature.Action) = send(Action.SessionMenu(action))
     // No title heading: the header already shows it; exports still name the file by it.
@@ -560,6 +563,11 @@ private fun SessionMenu(
         }
         MenuItem(stringResource(R.string.session_media_title), SFSymbol.PhotoOnRectangle, Modifier.testTag("session-menu-media")) {
             send(Action.SessionMediaTapped)
+        }
+        if (terminalEnabled) {
+            MenuItem(stringResource(R.string.session_terminal_title), SFSymbol.Terminal, Modifier.testTag("session-menu-terminal")) {
+                send(Action.TerminalTapped)
+            }
         }
         MenuItem(stringResource(R.string.session_info), SFSymbol.InfoCircle) { send(Action.SessionInfoTapped) }
         if (developerMode) {

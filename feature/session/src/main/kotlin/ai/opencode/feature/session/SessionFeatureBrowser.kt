@@ -1,5 +1,8 @@
 package ai.opencode.feature.session
 
+import ai.opencode.core.dependencies.dependency
+import ai.opencode.core.store.PresentationAction
+import ai.opencode.core.haptics.HapticsClient
 import ai.opencode.core.haptics.Haptic
 import ai.opencode.core.log.AppLog
 import ai.opencode.core.store.Effect
@@ -136,6 +139,19 @@ internal fun SessionFeature.reduceBrowserAndBackgroundWork(state: State, action:
         if (session == null || shell == null) Reduced(state)
         else Reduced(state.copy(shellOutput = ShellOutputFeature.State(server = state.server, directory = session.directory, shell = shell)))
     }
+
+    Action.TerminalTapped -> {
+        val session = state.session
+        if (session == null) {
+            Reduced(state)
+        } else {
+            dependency(HapticsClient).play(Haptic.tap)
+            Reduced(state.copy(terminal = TerminalFeature.State(server = state.server, directory = session.directory)))
+        }
+    }
+
+    is Action.Terminal ->
+        if (action.action == PresentationAction.Presented(TerminalFeature.Action.Removed)) Reduced(state.copy(terminal = null)) else null
 
     is Action.LinkTapped -> {
         val id = SessionLink.id(action.url)

@@ -183,3 +183,7 @@ their synchronous parts run immediately), caller context, dropped sends from can
 action's synchronous `Effect.send`s before other effect output (TCA's order). It still reduces
 received actions when asked rather than as they arrive (TCA reduces them on arrival); a few tests
 call `skipReceivedActions()`/`settle()` before moving a clock or opening a gate for that reason.
+
+## Android only
+
+- Terminal (Settings › Experimental, off by default): the header menu opens a shell on the computer in the session's directory over `/api/pty` (`:server` `terminal/TerminalClient.kt`; `TerminalFeature.kt`, `TerminalView.kt`, `TerminalWebView.kt`, `TerminalIO.kt`, `TerminalKeys.kt`). xterm.js in a WebView with no network access draws it; licence in `core/src/main/assets/licenses/xterm-MIT.txt`. Leaving the page keeps the shell running.
