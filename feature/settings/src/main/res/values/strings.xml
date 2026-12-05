@@ -4,6 +4,16 @@
     <string name="settings_appearance_title">Appearance</string>
     <string name="settings_appearance_mode_header">Mode</string>
     <string name="settings_appearance_theme">Theme</string>
+    <string name="settings_appearance_fonts_header">Fonts</string>
+    <string name="settings_appearance_fonts_ui">App Font</string>
+    <string name="settings_appearance_fonts_code">Code and Terminal Font</string>
+    <string name="settings_appearance_fonts_system">Phone Default</string>
+    <string name="settings_appearance_fonts_add">Add Font…</string>
+    <string name="settings_appearance_fonts_failed">Couldn’t add that file. Pick a .ttf or .otf font.</string>
+    <string name="settings_appearance_fonts_remove">Remove %1$s</string>
+    <string name="settings_appearance_fonts_reset">Reset Fonts</string>
+    <string name="settings_appearance_fonts_restart">Restart to Apply</string>
+    <string name="settings_appearance_fonts_preview">The quick brown fox jumps over the lazy dog</string>
     <string name="settings_appearance_pure_black">Pure Black</string>
     <string name="settings_appearance_colorful_replies">Colorful Replies</string>
     <string name="settings_appearance_keep_keyboard">Keep Keyboard While Scrolling</string>

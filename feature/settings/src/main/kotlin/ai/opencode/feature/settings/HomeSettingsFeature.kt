@@ -1,5 +1,8 @@
 package ai.opencode.feature.settings
 
+import ai.opencode.core.dependencies.dependency
+import ai.opencode.core.fonts.FontRole
+import ai.opencode.core.fonts.FontLibraryClient
 import ai.opencode.core.experiments.key
 import ai.opencode.core.dependencies.Dependency
 import ai.opencode.core.experiments.ExperimentalFeature
@@ -86,6 +89,13 @@ class HomeSettingsFeature : Reducer<HomeSettingsFeature.State, HomeSettingsFeatu
         data class AppearanceColorSchemeChanged(val scheme: AppearanceColorScheme) : Action
         data class PureBlackChanged(val on: Boolean) : Action
         data class ColorfulRepliesChanged(val on: Boolean) : Action
+        /** Settings › Appearance › Fonts. */
+        data object FontsAppeared : Action
+        data class FontPicked(val uri: String) : Action
+        data class FontSelected(val role: FontRole, val name: String) : Action
+        data class FontRemoved(val name: String) : Action
+        data object FontsReset : Action
+        data object FontRestartTapped : Action
         /** Settings › Language: null follows the system. */
         data class AppLanguageChanged(val locale: Locale?) : Action
         data class ReturnKeySendsChanged(val on: Boolean) : Action
@@ -224,6 +234,15 @@ class HomeSettingsFeature : Reducer<HomeSettingsFeature.State, HomeSettingsFeatu
                 if (setShared(ThemeSharedKeys.appearanceColorScheme, action.scheme)) haptics.play(Haptic.selection)
             is Action.PureBlackChanged -> setShared(ThemeSharedKeys.pureBlack, action.on)
             is Action.ColorfulRepliesChanged -> setShared(ThemeSharedKeys.colorfulReplies, action.on)
+            Action.FontsAppeared -> return Reduced(state, fonts { it.refresh() })
+            is Action.FontPicked -> return Reduced(state, fonts { it.import(action.uri) })
+            is Action.FontSelected -> {
+                haptics.play(Haptic.selection)
+                return Reduced(state, fonts { it.select(action.role, action.name) })
+            }
+            is Action.FontRemoved -> return Reduced(state, fonts { it.remove(action.name) })
+            Action.FontsReset -> return Reduced(state, fonts { it.reset() })
+            Action.FontRestartTapped -> dependency(FontLibraryClient).restart()
             is Action.AppLanguageChanged -> {
                 val client = appLanguage
                 if (client.current() == action.locale) return Reduced(state)
@@ -247,5 +266,10 @@ class HomeSettingsFeature : Reducer<HomeSettingsFeature.State, HomeSettingsFeatu
             }
         }
         return Reduced(state, Effect.none())
+    }
+
+    private fun fonts(change: suspend (FontLibraryClient) -> Unit): Effect<Action> {
+        val client = dependency(FontLibraryClient)
+        return Effect.run { change(client) }
     }
 }

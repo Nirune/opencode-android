@@ -1,5 +1,8 @@
 package ai.opencode.feature.session
 
+import kotlin.concurrent.thread
+import android.util.Base64
+import ai.opencode.core.fonts.CustomFonts
 import android.annotation.SuppressLint
 import android.content.Context
 import android.text.InputType
@@ -60,6 +63,7 @@ internal class TerminalWebView(
                 isReady = true
                 applyTheme()
                 applyFontSize()
+                applyFont()
                 io.attach(this@TerminalWebView)
                 requestFocus()
                 run("focusTerminal()")
@@ -136,6 +140,15 @@ internal class TerminalWebView(
 
     private fun applyTheme() {
         theme?.let { run("setTheme($it)") }
+    }
+
+    /** The imported code font reaches the page as bytes: it reads no files of its own. */
+    private fun applyFont() {
+        val file = CustomFonts.appliedCodeFile ?: return
+        thread {
+            val data = runCatching { Base64.encodeToString(file.readBytes(), Base64.NO_WRAP) }.getOrNull() ?: return@thread
+            post { run("setFont('$data')") }
+        }
     }
 
     private fun applyFontSize() {

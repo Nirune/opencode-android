@@ -419,3 +419,4 @@ and `ellipsis` (every overflow menu) is the vertical `more_vert`, as on other An
 ## Android only
 
 - Settings › Appearance (the mod): Colorful Replies colours a reply's headings, bold, italics, inline code and quotes from the theme's syntax colours where they read at 4.5:1 (`ReplyColors.kt`; off under Increase Contrast); Pure Black makes dark mode's canvas true black. Both off by default.
+- Settings › Appearance › Fonts (the mod): `.ttf`/`.otf` files imported from the phone can replace Inter (or the phone's font) and OpenMono, which the terminal follows (`core/fonts/`). Files Android can't read are refused; a new choice shows after Restart to Apply.

@@ -45,6 +45,14 @@
     document.body.style.background = theme.background
     document.body.style.setProperty('--thumb', theme.foreground)
   }
+  function setFont(data) {
+    const bytes = Uint8Array.from(atob(data), character => character.charCodeAt(0))
+    new FontFace('Chosen Code', bytes.buffer).load().then(face => {
+      document.fonts.add(face)
+      term.options.fontFamily = '"Chosen Code", monospace, ' + symbols
+      fit.fit()
+    }).catch(() => {})
+  }
   function setFontSize(size) {
     if (term.options.fontSize === size) return
     term.options.fontSize = size

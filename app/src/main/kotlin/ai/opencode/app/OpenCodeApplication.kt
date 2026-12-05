@@ -1,5 +1,6 @@
 package ai.opencode.app
 
+import ai.opencode.core.fonts.CustomFonts
 import ai.opencode.core.dependencies.AppContext
 import ai.opencode.core.dependencies.DependencyValues
 import ai.opencode.core.haptics.AudioSessionHaptics
@@ -49,6 +50,7 @@ class OpenCodeApplication : Application(), Configuration.Provider {
     @OptIn(ExperimentalFoundationApi::class)
     override fun onCreate() {
         super.onCreate()
+        CustomFonts.install(this)
         // Compose Foundation 1.12.1 crashes on mouse presses after the last of multiple selectable texts.
         ComposeFoundationFlags.isMouseSelectionBetweenTextEnabled = false
         DependencyValues.installRoot { this[AppContext] = applicationContext }

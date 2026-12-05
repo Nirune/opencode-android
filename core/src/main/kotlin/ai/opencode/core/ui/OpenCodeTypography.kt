@@ -1,5 +1,6 @@
 package ai.opencode.core.ui
 
+import ai.opencode.core.fonts.CustomFonts
 import ai.opencode.core.R
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -20,8 +21,10 @@ object OpenCodeFonts {
      * Inter at the desktop's weights: Normal → 440 (`--font-weight-regular`), Medium → 530
      * (`--font-weight-medium`), SemiBold → 600, Bold → 670 (`--font-weight-bold`).
      */
+    val system: FontFamily by lazy { CustomFonts.appliedUiFamily ?: inter }
+
     @OptIn(ExperimentalTextApi::class)
-    val system: FontFamily = FontFamily(
+    val inter: FontFamily get() = FontFamily(
         listOf(
             FontWeight.Light to 340,
             FontWeight.Normal to 440,
@@ -43,7 +46,9 @@ object OpenCodeFonts {
      * Regular also serves Medium and Bold also serves SemiBold, so no weight is synthesized.
      * Italic is the system's slant of these upright faces.
      */
-    val monospace: FontFamily = FontFamily(
+    val monospace: FontFamily by lazy { CustomFonts.appliedCodeFamily ?: openMono }
+
+    val openMono: FontFamily get() = FontFamily(
         Font(R.font.openmono_regular, FontWeight.Normal),
         Font(R.font.openmono_regular, FontWeight.Medium),
         Font(R.font.openmono_bold, FontWeight.SemiBold),

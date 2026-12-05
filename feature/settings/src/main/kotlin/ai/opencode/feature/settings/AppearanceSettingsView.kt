@@ -105,6 +105,7 @@ fun AppearanceSettingsView(store: SettingsStore) {
     // Back from the Theme picker puts TalkBack back on the Theme row.
     val returnFocus = rememberSettingsReturnFocus(store, page = SettingsPage.Appearance)
     val modeHeader = stringResource(R.string.settings_appearance_mode_header)
+    val fontsHeader = stringResource(R.string.settings_appearance_fonts_header)
     val showThinking by remember { shared(SharedKeys.showThinking).flow }.collectAsState()
     val thinking by remember { shared(SharedKeys.thinkingAnimation).flow }.collectAsState()
     val keepsKeyboard by remember { shared(SharedKeys.keepKeyboardOnScroll).flow }.collectAsState()
@@ -172,6 +173,7 @@ fun AppearanceSettingsView(store: SettingsStore) {
                 onCheckedChange = { send(HomeSettingsFeature.Action.ColorfulRepliesChanged(it)) },
             )
         }
+        settingsSection(key = "fonts", header = fontsHeader) { FontSettings(send) }
         settingsSection(key = "thinking", header = thinkingHeader) {
             SettingsToggleRow(
                 stringResource(R.string.settings_sessions_show_thinking),
