@@ -12,6 +12,8 @@ class TerminalKeysTests {
         assertEquals("\u0003", TerminalInput.typed("c", ctrl))
         assertEquals("\u001bb", TerminalInput.typed("b", TerminalModifiers(alt = TerminalModifier.Once)))
         assertEquals("pasted text", TerminalInput.typed("pasted text", ctrl))
+        assertEquals("\u001b\r", TerminalInput.typed("\r", TerminalModifiers(shift = TerminalModifier.Once)))
+        assertEquals("\r", TerminalInput.typed("\r", TerminalModifiers()))
     }
 
     @Test

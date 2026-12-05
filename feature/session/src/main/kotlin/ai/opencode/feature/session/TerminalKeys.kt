@@ -26,10 +26,13 @@ enum class TerminalKey(val final: Char?) {
 /** The bytes a terminal expects (xterm's encoding). */
 object TerminalInput {
     private const val ESC = "\u001b"
+    /** Alt-Return, which shells and agents' prompts read as a line break: Return alone has no shifted code. */
+    const val NEW_LINE = "$ESC\r"
 
     /** What typing [text] sends. Modifiers act on a single character; anything longer passes as is. */
     fun typed(text: String, modifiers: TerminalModifiers): String {
         if (!modifiers.any || text.length != 1) return text
+        if (text == "\r" && (modifiers.shift.isOn || modifiers.alt.isOn)) return NEW_LINE
         var char = text[0]
         if (modifiers.shift.isOn) char = char.uppercaseChar()
         if (modifiers.ctrl.isOn) char = control(char)
