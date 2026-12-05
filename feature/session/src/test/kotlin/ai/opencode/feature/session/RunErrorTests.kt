@@ -946,7 +946,7 @@ class RunErrorTests {
             this[UuidClient] = UuidClient.incrementing()
             this[OpenCodeClient] = this[OpenCodeClient].copy(
                 stageRevert = { _, _, _ -> stageGate.await() },
-                sendCommand = { _, _, _, _, _, _ -> commandSent.increment() },
+                sendCommand = { _, _, _, _, _, _, _ -> commandSent.increment() },
                 waitForIdle = { _, _ -> idleGate.await() },
                 getSession = { _, _ -> chatSession },
                 transcript = { _, _, _ -> emptyList() },

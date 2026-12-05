@@ -278,23 +278,31 @@ class ComposerAutocompleteTests {
         val capturedCommand = LockIsolated<Command?>(null)
         val commandChip = chip(401, AutocompleteItem.command(sampleCommands[0]))
         val skillChip = chip(402, AutocompleteItem.skill(sampleSkills[0]))
+        val shot = OpenCodeOutgoingAttachment(data = byteArrayOf(0x89.toByte(), 0x50), mime = "image/png", name = "shot.png")
+        val capturedAttachments = LockIsolated<List<OpenCodeOutgoingAttachment>>(emptyList())
 
         val store = h.makeStore(
             exhaustive = false,
-            configureState = { it.withDraft("  /review   check @kit-motion changes  ").ac { a -> a.copy(chips = listOf(commandChip, skillChip)) } },
+            configureState = {
+                it.withDraft("  /review   check @kit-motion changes  ").withPendingAttachments(listOf(shot)).ac { a -> a.copy(chips = listOf(commandChip, skillChip)) }
+            },
             configureDependencies = {
                 this[OpenCodeClient] = this[OpenCodeClient].copy(
-                    sendCommand = { _, _, name, text, mentions, _ -> capturedCommand.setValue(Command(name, text, mentions)) },
+                    sendCommand = { _, _, name, text, attachments, mentions, _ ->
+                        capturedAttachments.setValue(attachments)
+                        capturedCommand.setValue(Command(name, text, mentions))
+                    },
                     waitForIdle = { _, _ -> awaitCancellation() },
                 )
             },
         )
 
-        store.send(Action.SendTapped) { it.withDraft("").ac { a -> a.copy(chips = emptyList()) } }
+        store.send(Action.SendTapped) { it.withDraft("").withPendingAttachments(emptyList()).ac { a -> a.copy(chips = emptyList()) } }
         store.receive({ (it as? Action.Autocomplete)?.action is ComposerAutocompleteAction.CommandFinished }, "autocomplete.commandFinished")
         h.skipInFlightEffects()
 
         val sent = capturedCommand.value
+        assertEquals(listOf(shot), capturedAttachments.value)
         assertEquals("review", sent?.name)
         assertEquals("check @kit-motion changes", sent?.text)
         assertEquals(
@@ -368,7 +376,7 @@ class ComposerAutocompleteTests {
                         createdSessionID.setValue(id)
                         OpenCodeSession(id = id ?: "ses_fallback", serverTitle = "New Session", projectID = "proj_1", directory = directory, updatedAt = Instant.ofEpochSecond(2_000))
                     },
-                    sendCommand = { _, _, _, _, _, _ -> throw OpenCodeClientError(message = "Couldn’t run command", statusCode = 400) },
+                    sendCommand = { _, _, _, _, _, _, _ -> throw OpenCodeClientError(message = "Couldn’t run command", statusCode = 400) },
                 )
             },
         )

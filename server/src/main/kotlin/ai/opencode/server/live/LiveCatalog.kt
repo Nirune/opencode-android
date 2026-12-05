@@ -1,5 +1,6 @@
 package ai.opencode.server.live
 
+import ai.opencode.server.model.OpenCodeOutgoingAttachment
 import ai.opencode.core.strings.localized
 import ai.opencode.server.OpenCodeClientError
 import ai.opencode.server.OpenCodeServer
@@ -88,15 +89,17 @@ internal suspend fun requestSendCommand(
     sessionID: String,
     name: String,
     text: String,
+    attachments: List<OpenCodeOutgoingAttachment>,
     mentions: OpenCodeAutocompleteMentions,
     delivery: OpenCodeDelivery,
 ) {
+    val attachmentFiles = attachments.map { PromptBody.File(uri = it.promptURI, name = it.name) }
     val mentionFiles = mentions.files.map { PromptBody.File(it.uri, it.name, it.description, it.mention) }
     val body = encodedBody(
         CommandBody(
             name = name,
             text = text,
-            files = mentionFiles.ifEmpty { null },
+            files = (attachmentFiles + mentionFiles).ifEmpty { null },
             agents = mentions.agents.ifEmpty { null },
             skills = mentions.skills.ifEmpty { null },
             delivery = delivery.rawValue,

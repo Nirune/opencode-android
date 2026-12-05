@@ -352,7 +352,14 @@ internal fun SessionFeature.sendComposer(
     } else {
         null
     }
-    next = next.copy(autocomplete = next.autocomplete.clearForSend()).withDraftState(DraftState())
+    // A command carries text, mentions and attachments; the rest stays in the composer.
+    val kept = if (autocompleteResolution is ComposerAutocompleteDraftResolution.Command) {
+        DraftState(files = files, location = next.pendingLocation, quotes = quotes)
+    } else {
+        DraftState()
+    }
+    val taken = if (kept.isEmpty) savedDraft else savedDraft.copy(files = emptyList(), location = null, quotes = emptyList())
+    next = next.copy(autocomplete = next.autocomplete.clearForSend()).withDraftState(kept)
     if (autocompleteResolution is ComposerAutocompleteDraftResolution.Command) {
         val command = autocompleteResolution.execution
         next = next.copy(sharedMessageID = null)
@@ -385,10 +392,10 @@ internal fun SessionFeature.sendComposer(
                         } else {
                             return@run
                         }
-                        client.sendCommand(server, sessionID, command.name, command.argumentsText, command.mentions, delivery)
+                        client.sendCommand(server, sessionID, command.name, command.argumentsText, attachments, command.mentions, delivery)
                         send(Action.Autocomplete(ComposerAutocompleteAction.CommandFinished(ComposerCommandResult.Success(sessionID))))
                     } catch (error: OpenCodeClientError) {
-                        send(Action.Autocomplete(ComposerAutocompleteAction.CommandFinished(ComposerCommandResult.Failure(ComposerCommandFailure(error, savedDraft)))))
+                        send(Action.Autocomplete(ComposerAutocompleteAction.CommandFinished(ComposerCommandResult.Failure(ComposerCommandFailure(error, taken)))))
                     }
                 }.cancellable(SessionFeature.CancelID.AutocompleteCommand, cancelInFlight = true),
             ),
