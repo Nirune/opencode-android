@@ -240,9 +240,20 @@ internal fun SessionHeaderControls(
                     enter = fadeIn(Motion.microIn.animation(MotionPhase.Enter, reducedMotion)),
                     exit = fadeOut(Motion.microIn.animation(MotionPhase.Exit, reducedMotion)),
                 ) { SessionMenuButton(store, model, listContext) }
-                holdsSessionMenuSlot -> Spacer(Modifier.size(headerButtonSize).clearAndSetSemantics {})
+                holdsSessionMenuSlot -> DraftMenuSlot(model.draftProjectName != null) { store.send(Action.TerminalTapped) }
             }
         }
+    }
+}
+
+/** A draft has no menu; the experimental Terminal takes its place once a project is chosen. */
+@Composable
+private fun DraftMenuSlot(hasProject: Boolean, openTerminal: () -> Unit) {
+    val terminalEnabled by remember { shared(experimental(ExperimentalFeature.terminal)) }.flow.collectAsState()
+    if (terminalEnabled && hasProject) {
+        FloatingControl(SFSymbol.Terminal, stringResource(R.string.session_terminal_title), openTerminal)
+    } else {
+        Spacer(Modifier.size(headerButtonSize).clearAndSetSemantics {})
     }
 }
 

@@ -145,13 +145,13 @@ internal fun SessionFeature.reduceBrowserAndBackgroundWork(state: State, action:
     }
 
     Action.TerminalTapped -> {
-        val session = state.session
-        if (session == null) {
+        val directory = state.session?.directory ?: state.draftProject?.directory
+        if (directory == null) {
             Reduced(state)
         } else {
             dependency(HapticsClient).play(Haptic.tap)
             val fontSize = shared(SharedKeys.terminalFontSize).value
-            Reduced(state.copy(terminal = TerminalFeature.State(server = state.server, directory = session.directory, fontSize = fontSize)))
+            Reduced(state.copy(terminal = TerminalFeature.State(server = state.server, directory = directory, fontSize = fontSize)))
         }
     }
 
