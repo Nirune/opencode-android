@@ -307,12 +307,23 @@ private fun InlineToolRowView(entry: TranscriptEntry, row: InlineToolRow, subage
 }
 
 @Composable
-private fun ThoughtBody(id: String, thought: InlineToolRow.Kind.Thought, modifier: Modifier = Modifier) {
-    val body = InlineToolRow.thoughtBody(thought.text, thought.inProgress)
+internal fun ThoughtBox(id: String, text: String, inProgress: Boolean, modifier: Modifier = Modifier) {
+    val body = InlineToolRow.thoughtBody(text, inProgress)
     if (body.isEmpty()) return
-    val blocks = rememberMarkdownBlocks(id, body, isStreaming = thought.inProgress)
+    val blocks = rememberMarkdownBlocks(id, body, isStreaming = inProgress)
+    val shape = RoundedCornerShape(TranscriptMetrics.controlCornerRadius)
     CompositionLocalProvider(LocalContentColor provides OpenCodeTheme.colors.secondaryText, LocalMarkdownSecondary provides true) {
-        MarkdownBlocksView(blocks, modifier.fillMaxWidth(), revealItem = null)
+        MarkdownBlocksView(
+            blocks,
+            modifier
+                .padding(top = TranscriptMetrics.compact, end = TranscriptMetrics.compact, bottom = TranscriptMetrics.clustered)
+                .clip(shape)
+                .background(OpenCodeTheme.colors.canvas)
+                .border(0.5.dp, OpenCodeTheme.colors.border, shape)
+                .padding(TranscriptMetrics.standard)
+                .fillMaxWidth(),
+            revealItem = null,
+        )
     }
 }
 
@@ -364,17 +375,7 @@ private fun InlineRowDisclosure(
         }
         DisclosedContent(expanded) {
             if (thought != null) {
-                val shape = RoundedCornerShape(TranscriptMetrics.controlCornerRadius)
-                ThoughtBody(
-                    row.id,
-                    thought,
-                    Modifier
-                        .padding(top = TranscriptMetrics.compact, end = TranscriptMetrics.compact, bottom = TranscriptMetrics.clustered)
-                        .clip(shape)
-                        .background(OpenCodeTheme.colors.canvas)
-                        .border(0.5.dp, OpenCodeTheme.colors.border, shape)
-                        .padding(TranscriptMetrics.standard),
-                )
+                ThoughtBox(row.id, thought.text, thought.inProgress)
             } else {
                 Column(Modifier.padding(top = TranscriptMetrics.compact), verticalArrangement = Arrangement.spacedBy(TranscriptMetrics.clustered)) {
                     val headerDetail = if (bodies.size == 1 && detailFits) row.detail else null
@@ -710,7 +711,7 @@ private fun InlineQuestionLine(line: InlineQuestion.Line) {
  * row's own disclosure spring ([BandClock]), drawn below the row while it closes.
  */
 @Composable
-private fun DisclosedBand(isOpen: Boolean, content: @Composable () -> Unit) {
+internal fun DisclosedBand(isOpen: Boolean, content: @Composable () -> Unit) {
     BandClock(isOpen, Modifier.fillMaxWidth()) {
         TranscriptBand(verticalPadding = InlineRowMetrics.bandPadding) { Column { content() } }
     }

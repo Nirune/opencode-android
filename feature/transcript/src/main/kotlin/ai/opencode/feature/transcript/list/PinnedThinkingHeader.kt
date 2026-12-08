@@ -85,7 +85,7 @@ internal fun PinnedThinkingHeader(
     }
     val thought = pinned ?: return
     val colors = OpenCodeTheme.colors
-    val title = stringResource(R.string.transcript_thinking)
+    val title = stringResource(if (thought.item.inProgress) R.string.transcript_thinking else R.string.transcript_thought)
     val hideLabel = stringResource(R.string.transcript_thinking_hide_click_label)
     val animation by remember { shared(SharedKeys.thinkingAnimation).flow }.collectAsState()
     val close = {

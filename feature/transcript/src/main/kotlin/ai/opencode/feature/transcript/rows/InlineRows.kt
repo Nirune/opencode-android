@@ -44,7 +44,7 @@ data class InlineToolRow(
             is Kind.Tool -> detail(kind.call)
             is Kind.Reads -> kind.calls.mapNotNull(::detail).joinToString(", ").nonEmpty
             is Kind.Notice -> kind.text.split(" · ").drop(1).joinToString(" · ").nonEmpty
-            is Kind.Thought -> if (kind.inProgress) summaryTitle(kind.text) else thoughtTitle(kind.text)
+            is Kind.Thought -> thoughtLabelDetail(kind.text, kind.inProgress)
         }
 
     /** Only commands are mono. */
@@ -208,6 +208,10 @@ data class InlineToolRow(
             }
             return rows
         }
+
+        /** Detail shown beside a thought's header: a summary's `**Title**` while streaming, or its first line once settled. */
+        fun thoughtLabelDetail(text: String, inProgress: Boolean): String? =
+            if (inProgress) summaryTitle(text) else thoughtTitle(text)
 
         /** A reasoning summary's leading `**Title**` line, or the thought's first line. */
         fun thoughtTitle(text: String): String? = summaryTitle(text) ?: text.lineSequence().firstOrNull()?.trim()?.nonEmpty

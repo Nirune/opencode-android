@@ -8,17 +8,13 @@ import ai.opencode.core.sharing.shared
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.core.ui.ThinkingLabel
-import ai.opencode.feature.media.TranscriptMetrics
-import ai.opencode.feature.transcript.InlineRowMetrics
 import ai.opencode.feature.transcript.LocalTranscriptRowContext
 import ai.opencode.feature.transcript.R
 import ai.opencode.feature.transcript.TranscriptDisclosureState
 import ai.opencode.feature.transcript.TranscriptEntry
-import ai.opencode.feature.transcript.markdown.ui.DisclosedContent
 import ai.opencode.server.model.OpenCodeTranscriptItem
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,9 +38,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /**
- * A folded Thinking row, drawn like a tool call's disclosure: one muted line and its first thought
- * when closed, the whole reasoning when opened. [id] is the semantic part ID, so the fold survives
- * a refresh and a row leaving the screen.
+ * A folded Thought row: one muted line with its summary title when settled (or live Thinking
+ * label while streaming), opening to the upstream double-bordered Markdown box. [id] is the
+ * semantic part ID, so the fold survives a refresh and a row leaving the screen.
  */
 @Composable
 internal fun ReasoningRow(entry: TranscriptEntry, item: OpenCodeTranscriptItem.Reasoning, id: String) {
@@ -56,13 +52,14 @@ internal fun ReasoningRow(entry: TranscriptEntry, item: OpenCodeTranscriptItem.R
     val startsOpen = disclosure.verbosity == TranscriptVerbosity.High
     val expanded = disclosure.isOpen(TranscriptDisclosureState.Kind.Reasoning, id, startsOpen)
     val toggle = { disclosure.toggle(TranscriptDisclosureState.Kind.Reasoning, id, entry.id, crossFades = true, startsOpen = startsOpen) }
-    val title = stringResource(R.string.transcript_thinking)
+    val title = stringResource(if (item.inProgress) R.string.transcript_thinking else R.string.transcript_thought)
     val expandedLabel = stringResource(R.string.transcript_expanded)
     val collapsedLabel = stringResource(R.string.transcript_collapsed)
     val showLabel = stringResource(R.string.transcript_thinking_show_click_label)
     val hideLabel = stringResource(R.string.transcript_thinking_hide_click_label)
-    val preview = if (expanded) null else text.lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.take(72)
-    val spoken = listOfNotNull(title, preview).joinToString(", ")
+    val detail = InlineToolRow.thoughtLabelDetail(text, item.inProgress)
+    val hasBody = InlineToolRow.thoughtBody(text, item.inProgress).isNotEmpty()
+    val spoken = listOfNotNull(title, detail).joinToString(", ")
     val style = TranscriptFonts.metaFont()
     val animation by remember { shared(SharedKeys.thinkingAnimation).flow }.collectAsState()
     val reducedMotion = rememberReduceMotion()
@@ -76,8 +73,6 @@ internal fun ReasoningRow(entry: TranscriptEntry, item: OpenCodeTranscriptItem.R
             Modifier
                 .fillMaxWidth()
                 .rowHitTarget(
-                    top = 0.dp,
-                    bottom = 0.dp,
                     target = Modifier
                         .rowClickable(
                             role = Role.Button,
@@ -90,37 +85,30 @@ internal fun ReasoningRow(entry: TranscriptEntry, item: OpenCodeTranscriptItem.R
                             role = Role.Button
                             onClick(if (expanded) hideLabel else showLabel) { toggle(); true }
                         },
-                )
-                .padding(vertical = InlineRowMetrics.rowPadding),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ThinkingLabel(title, item.inProgress, ThinkingAnimation.of(animation), style)
-            if (preview != null) {
+            if (detail != null) {
                 Text(
-                    "· $preview",
-                    Modifier.weight(1f, fill = false),
+                    detail,
+                    Modifier.weight(1f, fill = false).padding(start = 6.dp),
                     style = style,
                     color = colors.tertiaryText,
-                    maxLines = 1,
+                    maxLines = if (isAccessibilityTextSize()) Int.MAX_VALUE else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
             OpenCodeIcon(
                 if (reducedMotion && expanded) "chevron.down" else "chevron.right",
                 contentDescription = null,
-                Modifier.graphicsLayer { rotationZ = rotation },
+                Modifier.padding(start = 4.dp).graphicsLayer { rotationZ = rotation },
                 size = 16.dp,
                 tint = colors.tertiaryText,
             )
         }
-        DisclosedContent(expanded) {
-            Text(
-                text,
-                Modifier.fillMaxWidth().padding(bottom = TranscriptMetrics.compact),
-                style = TranscriptFonts.toolFont,
-                color = colors.secondaryText,
-            )
+        DisclosedBand(expanded && hasBody) {
+            ThoughtBox(id, text, item.inProgress)
         }
     }
 }
