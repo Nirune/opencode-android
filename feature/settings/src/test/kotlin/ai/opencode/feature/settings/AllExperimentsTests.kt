@@ -63,8 +63,8 @@ class AllExperimentsTests {
         store.send(HomeSettingsFeature.Action.AllExperimentsChanged(true))
         store.finish()
         val left = setOf(
-            ExperimentalFeature.backgroundCallIntent, ExperimentalFeature.shareScreenWithAgents, ExperimentalFeature.inboxSidebar,
-            ExperimentalFeature.terminal,
+            ExperimentalFeature.backgroundCallIntent, ExperimentalFeature.shareScreenWithAgents, ExperimentalFeature.autoAcceptPermissions,
+            ExperimentalFeature.inboxSidebar, ExperimentalFeature.terminal,
         )
         for (feature in listed) {
             assertEquals("$feature", feature !in left, shared.on(feature))
@@ -72,6 +72,7 @@ class AllExperimentsTests {
         assertFalse(ExperimentalFeature.backgroundCallIntent.joinsAll)
         assertFalse(ExperimentalFeature.shareScreenWithAgents.joinsAll)
         assertFalse(ExperimentalFeature.terminal.joinsAll)
+        assertFalse(ExperimentalFeature.autoAcceptPermissions.joinsAll)
         assertEquals("Sound Effects preloads as All turns it on", listOf("sound.prepare"), log.value)
         assertTrue(shared.get(AllExperiments.key))
     }

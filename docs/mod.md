@@ -126,7 +126,7 @@ Urut dari yang paling awal. Hash = commit di `main-mod`.
 
 | Commit | Isi |
 | --- | --- |
-| `f38c4e8aa` | Tema Ayu |
+| `f38c4e8aa` | Tema Ayu (diganti Ayu bawaan upstream sejak merge 2026-12-19, #488) |
 | `dbb46e8aa` | Pesan error dari provider ditampilkan di bawah run error |
 | `d3d0cfb93` | Colorful Replies (warna balasan ngikut tema) + opsi Pure Black (#458 upstream) |
 | `b6e50a3cc` | Ikon splash debug disamain ke ikon launcher biru |
