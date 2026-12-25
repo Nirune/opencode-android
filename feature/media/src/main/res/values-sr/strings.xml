@@ -51,6 +51,7 @@
     <!-- File viewer -->
     <string name="media_file_show_preview_description">Прикажи преглед</string>
     <string name="media_file_show_source_description">Прикажи извор</string>
+    <string name="media_file_markdown_too_large">Приказује се извор — ова датотека је превелика или превише сложена за преглед</string>
     <string name="media_file_unwrap_lines_description">Не преламај редове</string>
     <string name="media_file_wrap_lines_description">Преломи редове</string>
     <string name="media_file_start_pip_description">Покрени слику у слици</string>
@@ -59,6 +60,9 @@
     <string name="media_file_share_downloading_description">Преузимање ради дељења</string>
     <string name="media_file_confirm_large_message">Величина ове датотеке је %1$s. Преузети је за приказ на овом уређају?</string>
     <string name="media_file_download">Преузми</string>
+    <string name="media_file_save_to_downloads">Сачувај у Преузимања</string>
+    <string name="media_file_saved_to_downloads">Сачувано у Преузимања</string>
+    <string name="media_file_save_failed">Није могуће сачувати датотеку у Преузимања.</string>
     <string name="media_file_open_in_another_app">Отвори у другој апликацији</string>
     <string name="media_file_no_app_message">Ниједна апликација на овом уређају не може да отвори ову датотеку. Поделите је да бисте је сачували или послали негде другде.</string>
     <string name="media_file_pdf_page_description">Страница %1$d од %2$d</string>

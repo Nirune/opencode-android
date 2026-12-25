@@ -51,6 +51,7 @@
     <!-- File viewer -->
     <string name="media_file_show_preview_description">Mostrar vista previa</string>
     <string name="media_file_show_source_description">Mostrar código fuente</string>
+    <string name="media_file_markdown_too_large">Mostrando código fuente: este archivo es demasiado grande o complejo para previsualizarlo</string>
     <string name="media_file_unwrap_lines_description">No ajustar líneas</string>
     <string name="media_file_wrap_lines_description">Ajustar líneas</string>
     <string name="media_file_start_pip_description">Iniciar imagen en imagen</string>
@@ -59,6 +60,9 @@
     <string name="media_file_share_downloading_description">Descargando para compartir</string>
     <string name="media_file_confirm_large_message">Este archivo ocupa %1$s. ¿Quieres descargarlo para verlo en este dispositivo?</string>
     <string name="media_file_download">Descargar</string>
+    <string name="media_file_save_to_downloads">Guardar en Descargas</string>
+    <string name="media_file_saved_to_downloads">Guardado en Descargas</string>
+    <string name="media_file_save_failed">No se pudo guardar el archivo en Descargas.</string>
     <string name="media_file_open_in_another_app">Abrir en otra aplicación</string>
     <string name="media_file_no_app_message">Ninguna aplicación de este dispositivo puede abrir este archivo. Compártelo para guardarlo o enviarlo a otro lugar.</string>
     <string name="media_file_pdf_page_description">Página %1$d de %2$d</string>

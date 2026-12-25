@@ -322,6 +322,7 @@ class SessionFeature : Reducer<SessionFeature.State, SessionFeature.Action> {
         val voiceModelsByServer: Shared<Map<String, ServerVoiceModelsAnswer>> = shared(VoiceSharedKeys.voiceModelsByServer),
         val uploadUnsupportedServerIDs: Shared<Set<String>> = shared(SharedKeys.uploadUnsupportedServerIDs),
         val returnKeySends: Shared<Boolean> = shared(SharedKeys.returnKeySends),
+        val sendVoiceAsAudio: Shared<Boolean> = shared(SharedKeys.sendVoiceAsAudio),
         /**
          * Plain optional, not `@Presents`: the Session sheet's state outlives the sheet so the
          * header's `…` menu can run its actions without opening it, and in-flight fork/export work
@@ -615,7 +616,7 @@ class SessionFeature : Reducer<SessionFeature.State, SessionFeature.Action> {
         /** Home: what's on screen changed; a link tap still waiting here opens nothing. */
         data object VisibleScreenChanged : Action
         /** A send asked for earlier, once its last words or uploads landed. */
-        data class DeferredSendReady(val delivery: OpenCodeDelivery) : Action
+        data class DeferredSendReady(val delivery: OpenCodeDelivery, val voice: OpenCodeOutgoingAttachment? = null) : Action
         data object InterruptTapped : Action
         /** The server took Stop: [interrupted] is false when nothing was running. */
         data class InterruptAcknowledged(val sessionID: String, val generation: Int, val interrupted: Boolean) : Action
@@ -882,6 +883,9 @@ class SessionFeature : Reducer<SessionFeature.State, SessionFeature.Action> {
 
     /** List-level changes Home owns. */
     sealed interface Delegate {
+        /** Home keeps the request alive across session switches. */
+        data class AnswerSideQuestion(val sessionID: String, val question: SideQuestion) : Delegate
+        data class CancelSideQuestion(val id: String) : Delegate
         /** [toolID]: a voice open (`android_voice_open_session`) App authorized; Home navigates only for it. */
         data class OpenSession(val session: OpenCodeSession, val toolID: String? = null) : Delegate
         /** Push a subagent of this session's family over this screen. */
@@ -903,6 +907,8 @@ class SessionFeature : Reducer<SessionFeature.State, SessionFeature.Action> {
         /** A recording's words for another session's composer, unsent. */
         data class KeepDraft(val target: SharedDraftTarget, val draft: SharedComposerDraft) : Delegate
         data object ReportProblem : Delegate
+        /** The composer's `/connect`: Home opens Settings › Connections. */
+        data object OpenConnections : Delegate
     }
 
     /** One authoritative read's result. */

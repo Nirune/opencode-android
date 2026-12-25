@@ -102,6 +102,7 @@
     <!-- OpenCodeServerFriendlyName.kt: an unnamed server -->
     <string name="server_friendly_name_fallback">सर्वर</string>
     <string name="server_friendly_name_numbered">सर्वर %1$s</string>
+    <string name="server_friendly_name_opentunnel">OpenCode सर्वर</string>
 
     <!-- OpenCodeClientOperations.kt -->
     <string name="server_error_prompt_unconfirmed">संदेश भेजने के बाद संबंध टूट गया, इसलिए हो सकता है कि वह पहुँच गया हो।</string>
@@ -112,8 +113,8 @@
     <string name="server_error_load_server_details">सर्वर का विवरण लोड नहीं हो सका</string>
 
     <!-- LiveConnection.kt -->
-    <string name="server_error_pairing_expired">यह पेयरिंग कोड समाप्त हो गया है या पहले इस्तेमाल हो चुका है। `opencode pair --remote` फिर से चलाएँ।</string>
-    <string name="server_error_pairing_unsupported">यह सर्वर पेयरिंग लिंक का समर्थन नहीं करता। अपने कंप्यूटर पर OpenCode अपडेट करें या सर्वर मैन्युअल रूप से दर्ज करें।</string>
+    <string name="server_error_pairing_expired">यह पेयरिंग कोड समाप्त हो गया है या पहले ही उपयोग किया जा चुका है। पेयरिंग लिंक एक बार काम करते हैं और जल्दी समाप्त हो जाते हैं—Messages या Slack में लिंक पूर्वावलोकन भी इनका उपयोग कर सकते हैं। OpenCode डेस्कटॉप में सेटिंग्स › पेयरिंग से नया कोड लें या `opencode pair --remote` चलाएँ।</string>
+    <string name="server_error_pairing_unsupported">पेयर नहीं हो सका क्योंकि यह सर्वर पेयरिंग लिंक का समर्थन नहीं करता है। अपने कंप्यूटर पर OpenCode डेस्कटॉप या CLI अपडेट करें, या सर्वर मैन्युअल रूप से दर्ज करें।</string>
 
     <!-- LiveEvents.kt, LiveTransport.kt, LiveFiles.kt, MediaReferenceFetch.kt, SharedEvents.kt -->
     <string name="server_error_invalid_url">मान्य HTTP या HTTPS सर्वर URL दर्ज करें।</string>
@@ -122,6 +123,7 @@
     <string name="server_error_event_stream_http">इवेंट स्ट्रीम ने HTTP %1$d लौटाया।</string>
     <string name="server_error_event_stream_oversized_frame">इवेंट स्ट्रीम ने बहुत बड़ा फ़्रेम भेजा।</string>
     <string name="server_error_response_too_large">सर्वर की प्रतिक्रिया इस डिवाइस के लिए बहुत बड़ी है।</string>
+    <string name="server_error_message_too_large">यह संदेश इस डिवाइस से भेजने के लिए बहुत बड़ा है।</string>
     <string name="server_error_event_stream_ended">इवेंट स्ट्रीम समाप्त हो गई।</string>
     <string name="server_error_event_stream_server_failure">इवेंट स्ट्रीम ने सर्वर की विफलता की सूचना दी।</string>
     <string name="server_tool_failed">टूल असफल</string>
@@ -160,6 +162,8 @@
     <string name="server_file_size_gigabytes">%1$s GB</string>
     <string name="server_file_size_terabytes">%1$s TB</string>
     <string name="server_autocomplete_folder_project">प्रोजेक्ट</string>
+    <!-- The name shown for a project that is a person's home folder, instead of their user name. -->
+    <string name="server_project_home">होम</string>
 
     <!-- Payloads.kt -->
     <string name="server_transcript_file_fallback">फ़ाइल</string>
@@ -199,9 +203,17 @@
     <string name="server_model_visibility_only_show">केवल चुने हुए दिखाएँ</string>
 
     <!-- Models.kt -->
+    <!-- A model's thinking levels, lowest first, as picked in the model picker. -->
     <string name="server_model_variant_off">बंद</string>
+    <string name="server_model_variant_minimal">न्यूनतम</string>
+    <string name="server_model_variant_low">कम</string>
+    <string name="server_model_variant_medium">मध्यम</string>
+    <string name="server_model_variant_high">उच्च</string>
     <string name="server_model_variant_extra_high">बहुत उच्च</string>
     <string name="server_model_variant_max">अधिकतम</string>
+    <string name="server_model_variant_ultra">अल्ट्रा</string>
+    <!-- Thinking switched on, for a model with no levels: the opposite of Off. -->
+    <string name="server_model_variant_thinking">सोचना चालू</string>
     <string name="server_delivery_steering">दिशा देना</string>
     <string name="server_delivery_queued">कतारबद्ध</string>
 </resources>

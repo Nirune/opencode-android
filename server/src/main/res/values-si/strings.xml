@@ -102,6 +102,7 @@
     <!-- OpenCodeServerFriendlyName.kt: an unnamed server -->
     <string name="server_friendly_name_fallback">සේවාදායකය</string>
     <string name="server_friendly_name_numbered">සේවාදායකය %1$s</string>
+    <string name="server_friendly_name_opentunnel">OpenCode සේවාදායකය</string>
 
     <!-- OpenCodeClientOperations.kt -->
     <string name="server_error_prompt_unconfirmed">පණිවිඩය යැවූ පසු සම්බන්ධතාවය බිඳ වැටුණා. ඒ නිසා එය ලැබී තිබිය හැකියි.</string>
@@ -112,8 +113,8 @@
     <string name="server_error_load_server_details">සේවාදායක විස්තර පූරණය කිරීමට නොහැකි විය</string>
 
     <!-- LiveConnection.kt -->
-    <string name="server_error_pairing_expired">මෙම යුගල කිරීමේ කේතය කල් ඉකුත් වී හෝ දැනටමත් භාවිත කර ඇත. නැවත `opencode pair --remote` ක්‍රියාත්මක කරන්න.</string>
-    <string name="server_error_pairing_unsupported">මෙම සේවාදායකය යුගල කිරීමේ සබැඳි සඳහා සහාය නොදක්වයි. පරිගණකයේ OpenCode යාවත්කාලීන කරන්න, නැත්නම් සේවාදායක විස්තර අතින් ඇතුළත් කරන්න.</string>
+    <string name="server_error_pairing_expired">මෙම යුගල කිරීමේ කේතය කල් ඉකුත් වී හෝ දැනටමත් භාවිත කර ඇත. යුගල කිරීමේ සබැඳි එක් වරක් පමණක් ක්‍රියා කරන අතර ඉක්මනින් කල් ඉකුත් වේ—Messages හෝ Slack හි සබැඳි පෙරදසුන් මගින් ඒවා භාවිත වී අවසන් විය හැක. OpenCode ඩෙස්ක්ටොප් හි සැකසීම් › යුගල කිරීම වෙතින් නව කේතයක් ලබා ගන්න, නැතහොත් `opencode pair --remote` ධාවනය කරන්න.</string>
+    <string name="server_error_pairing_unsupported">මෙම සේවාදායකය යුගල කිරීමේ සබැඳි සඳහා සහාය නොදක්වන බැවින් යුගල කිරීමට නොහැකි විය. ඔබේ පරිගණකයේ OpenCode ඩෙස්ක්ටොප් හෝ CLI යාවත්කාලීන කරන්න, නැතහොත් සේවාදායකය අතින් ඇතුළත් කරන්න.</string>
 
     <!-- LiveEvents.kt, LiveTransport.kt, LiveFiles.kt, MediaReferenceFetch.kt, SharedEvents.kt -->
     <string name="server_error_invalid_url">වලංගු HTTP හෝ HTTPS සේවාදායක URL එකක් ඇතුළත් කරන්න.</string>
@@ -122,6 +123,7 @@
     <string name="server_error_event_stream_http">සිදුවීම් ප්‍රවාහයෙන් HTTP %1$d ලැබුණා.</string>
     <string name="server_error_event_stream_oversized_frame">සිදුවීම් ප්‍රවාහය විශාල වැඩි දත්ත රාමුවක් එවා ඇත.</string>
     <string name="server_error_response_too_large">සේවාදායකයේ ප්‍රතිචාරය මෙම උපාංගයට විශාල වැඩියි.</string>
+    <string name="server_error_message_too_large">මෙම පණිවිඩය මෙම උපාංගයෙන් යැවීමට විශාල වැඩියි.</string>
     <string name="server_error_event_stream_ended">සිදුවීම් ප්‍රවාහය අවසන් වුණා.</string>
     <string name="server_error_event_stream_server_failure">සිදුවීම් ප්‍රවාහය සේවාදායක දෝෂයක් වාර්තා කළා.</string>
     <string name="server_tool_failed">මෙවලම අසාර්ථකයි</string>
@@ -160,6 +162,8 @@
     <string name="server_file_size_gigabytes">%1$s GB</string>
     <string name="server_file_size_terabytes">%1$s TB</string>
     <string name="server_autocomplete_folder_project">ව්යාපෘතිය</string>
+    <!-- The name shown for a project that is a person's home folder, instead of their user name. -->
+    <string name="server_project_home">නිවස</string>
 
     <!-- Payloads.kt -->
     <string name="server_transcript_file_fallback">ගොනුව</string>
@@ -199,9 +203,17 @@
     <string name="server_model_visibility_only_show">තෝරාගත් ඒවා පමණක් පෙන්වන්න</string>
 
     <!-- Models.kt -->
+    <!-- A model's thinking levels, lowest first, as picked in the model picker. -->
     <string name="server_model_variant_off">අක්‍රියයි</string>
+    <string name="server_model_variant_minimal">අවම</string>
+    <string name="server_model_variant_low">අඩු</string>
+    <string name="server_model_variant_medium">මධ්‍යම</string>
+    <string name="server_model_variant_high">ඉහළ</string>
     <string name="server_model_variant_extra_high">ඉතා ඉහළ</string>
     <string name="server_model_variant_max">උපරිම</string>
+    <string name="server_model_variant_ultra">අතිශය ඉහළ</string>
+    <!-- Thinking switched on, for a model with no levels: the opposite of Off. -->
+    <string name="server_model_variant_thinking">කල්පනා කිරීම</string>
     <string name="server_delivery_steering">මඟ පෙන්වීම</string>
     <string name="server_delivery_queued">පෝලිමේ</string>
 </resources>

@@ -108,6 +108,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -122,8 +123,11 @@ import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlin.math.max
 import kotlin.math.min
 
@@ -240,7 +244,9 @@ fun HomeDrawer(
             viewState.showsArchived = false
         } catch (cancel: CancellationException) {
             // Let go before the system's threshold: the page settles back.
-            archivedTransition.back.animateTo(0f, MotionRole.Layout.animation(MotionPhase.Enter, reducedMotion))
+            withContext(NonCancellable) {
+                archivedTransition.back.animateTo(0f, MotionRole.Layout.animation(MotionPhase.Enter, reducedMotion))
+            }
             throw cancel
         }
     }
@@ -320,7 +326,7 @@ fun HomeDrawer(
         )
         // TalkBack reads only the Archived page while it covers the list and its title band.
         val beneathArchived = (if (viewState.showsArchived) Modifier.clearAndSetSemantics {} else Modifier)
-            .archivedBeneath(archivedTransition, reducedMotion)
+            .archivedBeneath(archivedTransition, reducedMotion, rtl = LocalLayoutDirection.current == LayoutDirection.Rtl)
         // Inbox Sidebar: the sessions as an inbox.
         if (inboxSidebarOn) InboxSidebarList(
             store = store,
@@ -420,7 +426,9 @@ fun HomeDrawer(
             held = selection::toggle,
             onBack = { viewState.showsArchived = false },
             contentPadding = PaddingValues(top = insetTop + DrawerHeaderTop, bottom = listPadding.calculateBottomPadding()),
-            modifier = Modifier.archivedPage(archivedTransition, reducedMotion).swallowingTouches(),
+            modifier = Modifier
+                .archivedPage(archivedTransition, reducedMotion, rtl = LocalLayoutDirection.current == LayoutDirection.Rtl)
+                .then(if (viewState.showsArchived) Modifier.swallowingTouches() else Modifier),
             header = if (selection.isActive) {
                 { DrawerSelectionBar(count = selection.ids.size, onClose = selection::clear, actions = archivedSelectionActions(store, selection), overflow = emptyList()) }
             } else {

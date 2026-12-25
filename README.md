@@ -8,22 +8,22 @@ iOS is tracked file by file in [docs/parity](docs/parity/README.md).
 ## Contributing
 
 We don't accept pull requests from outside contributors. Open an
-[issue](https://github.com/anomalyco/opencode-android/issues) instead: our agent triages every
+[issue](https://github.com/anomalyco/opencode-mobile/issues) instead: our agent triages every
 issue automatically and the team picks up the work.
 
 ## Try it on Android
 
 **From Google Play (Anomaly team):** open
 https://play.google.com/apps/internaltest/4698009188042349382 with your @anoma.ly Google
-account, tap **Become a tester**, then install OpenCode from Play. Every release (a `v*` GitHub
+account, tap **Become a tester**, then install OpenCode from Play. Every release (an `android/v*` GitHub
 Release) arrives as a Play update. Details in [docs/releasing.md](docs/releasing.md).
 
 **Sideload instead:** every release has an APK on its
-[GitHub release](https://github.com/anomalyco/opencode-android/releases/latest). It runs on
+[GitHub release](https://github.com/anomalyco/opencode-mobile/releases/latest). It runs on
 Android 13 or newer.
 
 1. On your phone, open
-   [opencode-android.apk](https://github.com/anomalyco/opencode-android/releases/latest/download/opencode-android.apk).
+   [opencode-android.apk](https://github.com/anomalyco/opencode-mobile/releases/latest/download/opencode-android.apk).
 2. Open the downloaded file. Android asks to allow installing apps from your browser: tap
    **Settings**, turn on **Allow from this source**, then go back and tap **Install**.
 3. Open **OpenCode** and pair with your computer: run `opencode pair --remote` there (works from
@@ -35,8 +35,8 @@ with different keys, so to switch from one to the other, uninstall first.
 
 To install from a computer instead: `adb install -r opencode-android.apk`.
 
-Every push to `dev` also publishes a debug build as the rolling
-[`dev-latest` pre-release](https://github.com/anomalyco/opencode-android/releases/tag/dev-latest).
+Every push to `dev` that changes `android/` also publishes a debug build as the rolling
+[`android/dev-latest` pre-release](https://github.com/anomalyco/opencode-mobile/releases/tag/android/dev-latest).
 It installs beside the release app, and its version (Settings, at the bottom) ends with the
 commit it was built from (for example `0.1.0-6be3053`). Each one is signed with a new debug key,
 so uninstall the previous debug build before installing the next.
@@ -52,4 +52,4 @@ Needs JDK 17 and the Android SDK with platform 37.
 
 ## License
 
-OpenCode Android is licensed under the [MIT License](LICENSE).
+OpenCode Android is licensed under the [MIT License](../LICENSE).

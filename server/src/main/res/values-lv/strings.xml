@@ -108,6 +108,7 @@
     <!-- OpenCodeServerFriendlyName.kt: an unnamed server -->
     <string name="server_friendly_name_fallback">Serveris</string>
     <string name="server_friendly_name_numbered">Serveris %1$s</string>
+    <string name="server_friendly_name_opentunnel">OpenCode serveris</string>
 
     <!-- OpenCodeClientOperations.kt -->
     <string name="server_error_prompt_unconfirmed">Pēc ziņas nosūtīšanas savienojums pārtrūka, tāpēc ziņa, iespējams, ir saņemta.</string>
@@ -118,8 +119,8 @@
     <string name="server_error_load_server_details">Neizdevās ielādēt servera informāciju</string>
 
     <!-- LiveConnection.kt -->
-    <string name="server_error_pairing_expired">Šis savienošanas kods ir beidzies vai jau izmantots. Palaid `opencode pair --remote` vēlreiz.</string>
-    <string name="server_error_pairing_unsupported">Šis serveris neatbalsta savienošanas saites. Atjaunini OpenCode datorā vai ievadi serveri manuāli.</string>
+    <string name="server_error_pairing_expired">Šim savienošanas kodam ir beidzies derīguma termiņš vai tas jau ir izmantots. Savienošanas saites darbojas vienreiz un ātri zaudē derīgumu — saišu priekšskatījumi lietotnē Messages vai Slack var tās izlietot. Iegūsti jaunu kodu OpenCode datora lietotnes sadaļā Iestatījumi › Savienošana pārī vai palaid `opencode pair --remote`.</string>
+    <string name="server_error_pairing_unsupported">Neizdevās savienot pārī, jo šis serveris neatbalsta saites savienošanai pārī. Atjaunini OpenCode datora lietotni vai CLI savā datorā, vai arī ievadi serveri manuāli.</string>
 
     <!-- LiveEvents.kt, LiveTransport.kt, LiveFiles.kt, MediaReferenceFetch.kt, SharedEvents.kt -->
     <string name="server_error_invalid_url">Ievadi derīgu servera HTTP vai HTTPS URL.</string>
@@ -128,6 +129,7 @@
     <string name="server_error_event_stream_http">Notikumu straume atgrieza HTTP %1$d.</string>
     <string name="server_error_event_stream_oversized_frame">Notikumu straume nosūtīja pārāk lielu kadru.</string>
     <string name="server_error_response_too_large">Servera atbilde ir pārāk liela šai ierīcei.</string>
+    <string name="server_error_message_too_large">Šī ziņa ir pārāk liela, lai to nosūtītu no šīs ierīces.</string>
     <string name="server_error_event_stream_ended">Notikumu straume beidzās.</string>
     <string name="server_error_event_stream_server_failure">Notikumu straume ziņoja par servera kļūmi.</string>
     <string name="server_tool_failed">Instrumenta darbība neizdevās</string>
@@ -169,6 +171,8 @@
     <string name="server_file_size_gigabytes">%1$s GB</string>
     <string name="server_file_size_terabytes">%1$s TB</string>
     <string name="server_autocomplete_folder_project">Projekts</string>
+    <!-- The name shown for a project that is a person's home folder, instead of their user name. -->
+    <string name="server_project_home">Mājas</string>
 
     <!-- Payloads.kt -->
     <string name="server_transcript_file_fallback">Fails</string>
@@ -212,9 +216,17 @@
     <string name="server_model_visibility_only_show">Rādīt tikai atlasītos</string>
 
     <!-- Models.kt -->
+    <!-- A model's thinking levels, lowest first, as picked in the model picker. -->
     <string name="server_model_variant_off">Izslēgts</string>
+    <string name="server_model_variant_minimal">Minimāls</string>
+    <string name="server_model_variant_low">Zems</string>
+    <string name="server_model_variant_medium">Vidējs</string>
+    <string name="server_model_variant_high">Augsts</string>
     <string name="server_model_variant_extra_high">Īpaši augsts</string>
     <string name="server_model_variant_max">Maksimāls</string>
+    <string name="server_model_variant_ultra">Ultra</string>
+    <!-- Thinking switched on, for a model with no levels: the opposite of Off. -->
+    <string name="server_model_variant_thinking">Domāšana</string>
     <string name="server_delivery_steering">Virzīšana</string>
     <string name="server_delivery_queued">Rindā</string>
 </resources>

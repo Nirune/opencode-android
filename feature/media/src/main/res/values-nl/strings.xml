@@ -51,6 +51,7 @@
     <!-- File viewer -->
     <string name="media_file_show_preview_description">Voorbeeld tonen</string>
     <string name="media_file_show_source_description">Bron tonen</string>
+    <string name="media_file_markdown_too_large">Bron wordt getoond: dit bestand is te groot of te complex voor een voorbeeld</string>
     <string name="media_file_unwrap_lines_description">Regels niet afbreken</string>
     <string name="media_file_wrap_lines_description">Regels afbreken</string>
     <string name="media_file_start_pip_description">Beeld-in-beeld starten</string>
@@ -59,6 +60,9 @@
     <string name="media_file_share_downloading_description">Downloaden om te delen</string>
     <string name="media_file_confirm_large_message">Dit bestand is %1$s. Downloaden om het op dit apparaat te bekijken?</string>
     <string name="media_file_download">Downloaden</string>
+    <string name="media_file_save_to_downloads">Opslaan in Downloads</string>
+    <string name="media_file_saved_to_downloads">Opgeslagen in Downloads</string>
+    <string name="media_file_save_failed">Bestand opslaan in Downloads mislukt.</string>
     <string name="media_file_open_in_another_app">Openen in andere app</string>
     <string name="media_file_no_app_message">Geen app op dit apparaat kan dit bestand openen. Deel het om het op te slaan of ergens anders naartoe te sturen.</string>
     <string name="media_file_pdf_page_description">Pagina %1$d van %2$d</string>

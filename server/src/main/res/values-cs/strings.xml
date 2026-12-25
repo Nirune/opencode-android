@@ -114,6 +114,7 @@
     <!-- OpenCodeServerFriendlyName.kt: an unnamed server -->
     <string name="server_friendly_name_fallback">Server</string>
     <string name="server_friendly_name_numbered">Server %1$s</string>
+    <string name="server_friendly_name_opentunnel">Server OpenCode</string>
 
     <!-- OpenCodeClientOperations.kt -->
     <string name="server_error_prompt_unconfirmed">Spojení se po odeslání zprávy přerušilo, takže zpráva možná dorazila.</string>
@@ -124,8 +125,8 @@
     <string name="server_error_load_server_details">Nepodařilo se načíst podrobnosti o serveru</string>
 
     <!-- LiveConnection.kt -->
-    <string name="server_error_pairing_expired">Platnost tohoto párovacího kódu vypršela nebo už byl použit. Spusťte znovu `opencode pair --remote`.</string>
-    <string name="server_error_pairing_unsupported">Tento server nepodporuje párovací odkazy. Aktualizujte OpenCode na počítači nebo zadejte server ručně.</string>
+    <string name="server_error_pairing_expired">Tento párovací kód vypršel nebo už byl použit. Párovací odkazy fungují jen jednou a rychle vyprší – náhledy odkazů ve Zprávách nebo Slacku je mohou spotřebovat. Získejte nový kód v Nastavení › Párování v OpenCode Desktop nebo spusťte `opencode pair --remote`.</string>
+    <string name="server_error_pairing_unsupported">Nepodařilo se spárovat, protože tento server nepodporuje párovací odkazy. Aktualizujte OpenCode Desktop nebo CLI na počítači, nebo zadejte server ručně.</string>
 
     <!-- LiveEvents.kt, LiveTransport.kt, LiveFiles.kt, MediaReferenceFetch.kt, SharedEvents.kt -->
     <string name="server_error_invalid_url">Zadejte platnou URL serveru s HTTP nebo HTTPS.</string>
@@ -134,6 +135,7 @@
     <string name="server_error_event_stream_http">Proud událostí vrátil HTTP %1$d.</string>
     <string name="server_error_event_stream_oversized_frame">Proud událostí odeslal příliš velký rámec.</string>
     <string name="server_error_response_too_large">Odpověď serveru je pro toto zařízení příliš velká.</string>
+    <string name="server_error_message_too_large">Tato zpráva je příliš velká na odeslání z tohoto zařízení.</string>
     <string name="server_error_event_stream_ended">Proud událostí byl ukončen.</string>
     <string name="server_error_event_stream_server_failure">Proud událostí nahlásil chybu serveru.</string>
     <string name="server_tool_failed">Nástroj selhal</string>
@@ -178,6 +180,8 @@
     <string name="server_file_size_gigabytes">%1$s GB</string>
     <string name="server_file_size_terabytes">%1$s TB</string>
     <string name="server_autocomplete_folder_project">Projekt</string>
+    <!-- The name shown for a project that is a person's home folder, instead of their user name. -->
+    <string name="server_project_home">Domů</string>
 
     <!-- Payloads.kt -->
     <string name="server_transcript_file_fallback">Soubor</string>
@@ -225,9 +229,17 @@
     <string name="server_model_visibility_only_show">Zobrazit jen vybrané</string>
 
     <!-- Models.kt -->
+    <!-- A model's thinking levels, lowest first, as picked in the model picker. -->
     <string name="server_model_variant_off">Vypnuto</string>
+    <string name="server_model_variant_minimal">Minimální</string>
+    <string name="server_model_variant_low">Nízká</string>
+    <string name="server_model_variant_medium">Střední</string>
+    <string name="server_model_variant_high">Vysoká</string>
     <string name="server_model_variant_extra_high">Velmi vysoká</string>
     <string name="server_model_variant_max">Maximum</string>
+    <string name="server_model_variant_ultra">Ultra</string>
+    <!-- Thinking switched on, for a model with no levels: the opposite of Off. -->
+    <string name="server_model_variant_thinking">Myšlení</string>
     <string name="server_delivery_steering">Usměrnění</string>
     <string name="server_delivery_queued">Ve frontě</string>
 </resources>

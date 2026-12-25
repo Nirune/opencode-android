@@ -51,6 +51,7 @@
     <!-- File viewer -->
     <string name="media_file_show_preview_description">Trego pamjen paraprake</string>
     <string name="media_file_show_source_description">Trego kodin burimor</string>
+    <string name="media_file_markdown_too_large">Po shfaqet kodi burimor — ky skedar është tepër i madh ose i ndërlikuar për pamje paraprake</string>
     <string name="media_file_unwrap_lines_description">Mos i mbështill rreshtat</string>
     <string name="media_file_wrap_lines_description">Mbështill rreshtat</string>
     <string name="media_file_start_pip_description">Nis figurën brenda figurës</string>
@@ -59,6 +60,9 @@
     <string name="media_file_share_downloading_description">Po shkarkohet për ta ndarë</string>
     <string name="media_file_confirm_large_message">Ky skedar është %1$s. Ta shkarkojmë për ta parë në këtë pajisje?</string>
     <string name="media_file_download">Shkarko</string>
+    <string name="media_file_save_to_downloads">Ruaj te Shkarkimet</string>
+    <string name="media_file_saved_to_downloads">U ruajt te Shkarkimet</string>
+    <string name="media_file_save_failed">Nuk u ruajt dot skedari te Shkarkimet.</string>
     <string name="media_file_open_in_another_app">Hap në një aplikacion tjetër</string>
     <string name="media_file_no_app_message">Asnjë aplikacion në këtë pajisje nuk mund ta hapë këtë skedar. Ndaje për ta ruajtur ose për ta dërguar diku tjetër.</string>
     <string name="media_file_pdf_page_description">Faqja %1$d nga %2$d</string>
