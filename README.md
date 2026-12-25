@@ -43,7 +43,7 @@ with different keys, so to switch from one to the other, uninstall first.
 
 To install from a computer instead: `adb install -r opencode-android.apk`.
 
-Every push to `dev` also publishes a debug build as the rolling
+Every push to `dev` that changes `android/` also publishes a debug build as the rolling
 [`android/dev-latest` pre-release](https://github.com/anomalyco/opencode-mobile/releases/tag/android/dev-latest).
 It installs beside the release app, and its version (Settings, at the bottom) ends with the
 commit it was built from (for example `0.1.0-6be3053`). Each one is signed with a new debug key,
@@ -60,4 +60,4 @@ Needs JDK 17 and the Android SDK with platform 37.
 
 ## License
 
-OpenCode Android is licensed under the [MIT License](LICENSE).
+OpenCode Android is licensed under the [MIT License](../LICENSE).

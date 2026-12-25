@@ -96,6 +96,7 @@
     <!-- OpenCodeServerFriendlyName.kt: an unnamed server -->
     <string name="server_friendly_name_fallback">Máy chủ</string>
     <string name="server_friendly_name_numbered">Máy chủ %1$s</string>
+    <string name="server_friendly_name_opentunnel">Máy chủ OpenCode</string>
 
     <!-- OpenCodeClientOperations.kt -->
     <string name="server_error_prompt_unconfirmed">Kết nối bị ngắt sau khi gửi tin nhắn, nên tin nhắn có thể đã đến nơi.</string>
@@ -106,8 +107,8 @@
     <string name="server_error_load_server_details">Không thể tải thông tin máy chủ</string>
 
     <!-- LiveConnection.kt -->
-    <string name="server_error_pairing_expired">Mã ghép cặp này đã hết hạn hoặc đã được dùng. Chạy lại `opencode pair --remote`.</string>
-    <string name="server_error_pairing_unsupported">Máy chủ này không hỗ trợ liên kết ghép cặp. Hãy cập nhật OpenCode trên máy tính hoặc nhập máy chủ thủ công.</string>
+    <string name="server_error_pairing_expired">Mã ghép cặp này đã hết hạn hoặc đã được dùng. Liên kết ghép cặp chỉ dùng được một lần và nhanh hết hạn—bản xem trước liên kết trong Tin nhắn hoặc Slack có thể dùng mất lượt. Lấy mã mới từ Cài đặt › Ghép cặp trong OpenCode Desktop hoặc chạy `opencode pair --remote`.</string>
+    <string name="server_error_pairing_unsupported">Không thể ghép cặp vì máy chủ này không hỗ trợ liên kết ghép cặp. Cập nhật OpenCode Desktop hoặc CLI trên máy tính của bạn, hoặc nhập máy chủ thủ công.</string>
 
     <!-- LiveEvents.kt, LiveTransport.kt, LiveFiles.kt, MediaReferenceFetch.kt, SharedEvents.kt -->
     <string name="server_error_invalid_url">Nhập URL máy chủ HTTP hoặc HTTPS hợp lệ.</string>
@@ -116,6 +117,7 @@
     <string name="server_error_event_stream_http">Luồng sự kiện trả về HTTP %1$d.</string>
     <string name="server_error_event_stream_oversized_frame">Luồng sự kiện đã gửi một khung dữ liệu quá lớn.</string>
     <string name="server_error_response_too_large">Phản hồi của máy chủ quá lớn đối với thiết bị này.</string>
+    <string name="server_error_message_too_large">Tin nhắn này quá lớn để gửi từ thiết bị này.</string>
     <string name="server_error_event_stream_ended">Luồng sự kiện đã kết thúc.</string>
     <string name="server_error_event_stream_server_failure">Luồng sự kiện đã báo lỗi máy chủ.</string>
     <string name="server_tool_failed">Công cụ thất bại</string>
@@ -151,6 +153,8 @@
     <string name="server_file_size_gigabytes">%1$s GB</string>
     <string name="server_file_size_terabytes">%1$s TB</string>
     <string name="server_autocomplete_folder_project">Dự án</string>
+    <!-- The name shown for a project that is a person's home folder, instead of their user name. -->
+    <string name="server_project_home">Thư mục chính</string>
 
     <!-- Payloads.kt -->
     <string name="server_transcript_file_fallback">Tệp</string>
@@ -186,9 +190,17 @@
     <string name="server_model_visibility_only_show">Chỉ hiện mô hình đã chọn</string>
 
     <!-- Models.kt -->
+    <!-- A model's thinking levels, lowest first, as picked in the model picker. -->
     <string name="server_model_variant_off">Tắt</string>
+    <string name="server_model_variant_minimal">Tối thiểu</string>
+    <string name="server_model_variant_low">Thấp</string>
+    <string name="server_model_variant_medium">Trung bình</string>
+    <string name="server_model_variant_high">Cao</string>
     <string name="server_model_variant_extra_high">Rất cao</string>
     <string name="server_model_variant_max">Tối đa</string>
+    <string name="server_model_variant_ultra">Cực cao</string>
+    <!-- Thinking switched on, for a model with no levels: the opposite of Off. -->
+    <string name="server_model_variant_thinking">Suy luận</string>
     <string name="server_delivery_steering">Định hướng</string>
     <string name="server_delivery_queued">Đã xếp hàng</string>
 </resources>

@@ -102,6 +102,7 @@
     <!-- OpenCodeServerFriendlyName.kt: an unnamed server -->
     <string name="server_friendly_name_fallback">Server</string>
     <string name="server_friendly_name_numbered">Server %1$s</string>
+    <string name="server_friendly_name_opentunnel">OpenCode Server</string>
 
     <!-- OpenCodeClientOperations.kt -->
     <string name="server_error_prompt_unconfirmed">The connection dropped after the message was sent, so it may have arrived.</string>
@@ -112,8 +113,8 @@
     <string name="server_error_load_server_details">Couldn’t load server details</string>
 
     <!-- LiveConnection.kt -->
-    <string name="server_error_pairing_expired">This pairing code expired or was already used. Run `opencode pair --remote` again.</string>
-    <string name="server_error_pairing_unsupported">This server doesn’t support pairing links. Update OpenCode on your computer, or enter the server manually.</string>
+    <string name="server_error_pairing_expired">This pairing code expired or was already used. Pairing links work once and expire quickly—link previews in Messages or Slack can use them up. Get a new code from Settings › Pairing in OpenCode Desktop or run `opencode pair --remote`.</string>
+    <string name="server_error_pairing_unsupported">Couldn’t pair because this server doesn’t support pairing links. Update OpenCode Desktop or CLI on your computer, or enter the server manually.</string>
 
     <!-- LiveEvents.kt, LiveTransport.kt, LiveFiles.kt, MediaReferenceFetch.kt, SharedEvents.kt -->
     <string name="server_error_invalid_url">Enter a valid HTTP or HTTPS server URL.</string>
@@ -122,6 +123,7 @@
     <string name="server_error_event_stream_http">The event stream returned HTTP %1$d.</string>
     <string name="server_error_event_stream_oversized_frame">The event stream sent an oversized frame.</string>
     <string name="server_error_response_too_large">The server’s response is too large for this device.</string>
+    <string name="server_error_message_too_large">This message is too large to send from this device.</string>
     <string name="server_error_event_stream_ended">The event stream ended.</string>
     <string name="server_error_event_stream_server_failure">The event stream reported a server failure.</string>
     <string name="server_tool_failed">Tool failed</string>
@@ -160,6 +162,8 @@
     <string name="server_file_size_gigabytes">%1$s GB</string>
     <string name="server_file_size_terabytes">%1$s TB</string>
     <string name="server_autocomplete_folder_project">Project</string>
+    <!-- The name shown for a project that is a person's home folder, instead of their user name. -->
+    <string name="server_project_home">Home</string>
 
     <!-- Payloads.kt -->
     <string name="server_transcript_file_fallback">File</string>
@@ -199,9 +203,17 @@
     <string name="server_model_visibility_only_show">Only Show Selected</string>
 
     <!-- Models.kt -->
+    <!-- A model's thinking levels, lowest first, as picked in the model picker. -->
     <string name="server_model_variant_off">Off</string>
+    <string name="server_model_variant_minimal">Minimal</string>
+    <string name="server_model_variant_low">Low</string>
+    <string name="server_model_variant_medium">Medium</string>
+    <string name="server_model_variant_high">High</string>
     <string name="server_model_variant_extra_high">Extra High</string>
     <string name="server_model_variant_max">Max</string>
+    <string name="server_model_variant_ultra">Ultra</string>
+    <!-- Thinking switched on, for a model with no levels: the opposite of Off. -->
+    <string name="server_model_variant_thinking">Thinking</string>
     <string name="server_delivery_steering">Steering</string>
     <string name="server_delivery_queued">Queued</string>
 </resources>

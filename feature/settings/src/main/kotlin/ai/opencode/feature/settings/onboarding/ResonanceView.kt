@@ -88,6 +88,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -154,12 +155,13 @@ fun ResonanceView(
         if (!touchable) input.touchEnded()
     }
 
-    BackHandler(enabled = screen.page != ResonanceScreen.Page.Onboarding && !screen.isManualOpen && screen.deepLink == null) {
+    BackHandler(enabled = (screen.page != ResonanceScreen.Page.Onboarding || screen.canDismiss) && !screen.isManualOpen && screen.deepLink == null) {
         when (screen.page) {
+            ResonanceScreen.Page.Onboarding -> if (screen.canDismiss) send(ResonanceFeature.Action.DismissTapped)
             ResonanceScreen.Page.Scan -> send(ResonanceFeature.Action.CancelScanTapped)
             is ResonanceScreen.Page.Pairing -> send(ResonanceFeature.Action.CancelPairingTapped)
             ResonanceScreen.Page.Failure -> send(ResonanceFeature.Action.FailureCancelTapped)
-            ResonanceScreen.Page.Connected, ResonanceScreen.Page.Onboarding -> Unit
+            ResonanceScreen.Page.Connected -> Unit
         }
     }
 
@@ -331,6 +333,8 @@ private fun ResonanceOnboardingPage(
             ResonanceQuietButton(stringResource(R.string.settings_resonance_add_manually), palette, onClick = { send(ResonanceFeature.Action.AddManuallyTapped) })
         }
     }
+    val cancel = stringResource(CoreR.string.common_cancel)
+    val onDismiss = { send(ResonanceFeature.Action.DismissTapped) }
     if (!layout.flowing) {
         ResonancePinnedPage(
             geometry = layout.geometry,
@@ -339,6 +343,7 @@ private fun ResonanceOnboardingPage(
             onOverflow = onOverflow,
             onBodyTop = onTextTop,
             bodyGap = 23.dp,
+            top = { if (screen.canDismiss) ResonanceCancelRow(cancel, palette, onDismiss) },
             actions = actions,
         ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -350,6 +355,7 @@ private fun ResonanceOnboardingPage(
             geometry = layout.geometry,
             bottomPadding = layout.bottomPadding,
             reservesMark = true,
+            top = { if (screen.canDismiss) ResonancePillButton(cancel, palette, onClick = onDismiss) },
             actions = {
                 ResonancePrimaryButton(
                     stringResource(R.string.settings_resonance_scan_code),
@@ -454,10 +460,10 @@ private fun ResonanceModePicker(
         val second = measurables[3].measure(Constraints.fixed(half, height))
         layout(trackWidth, height) {
             val trackY = (height - trackHeight) / 2
-            track.place(0, trackY)
-            thumb.place(inset + (position.value * half).roundToInt(), trackY + inset)
-            first.place(inset, 0)
-            second.place(inset + half, 0)
+            track.placeRelative(0, trackY)
+            thumb.placeRelative(inset + (position.value * half).roundToInt(), trackY + inset)
+            first.placeRelative(inset, 0)
+            second.placeRelative(inset + half, 0)
         }
     }
 }
@@ -478,7 +484,8 @@ private fun ResonanceSteps(
     LaunchedEffect(target, reduceMotion) {
         progress.animateTo(target, ResonanceTunables.steps.animation(reduceMotion))
     }
-    val travel = with(LocalDensity.current) { 18.dp.toPx() }
+    val sign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
+    val travel = with(LocalDensity.current) { 18.dp.toPx() } * sign
     val desktopShown = mode == ResonanceFeature.Mode.desktop
     Box(
         Modifier.then(if (layout.flowing) Modifier.fillMaxWidth() else Modifier).heightIn(min = 100.dp),

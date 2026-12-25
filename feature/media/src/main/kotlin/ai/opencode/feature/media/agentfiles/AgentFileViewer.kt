@@ -42,8 +42,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Slider
@@ -92,7 +90,7 @@ data class AgentFileDestination(val reference: AgentFileReference, val directory
 /**
  * Renders a Markdown document the way a reply renders (`:feature:transcript` provides it; media
  * sits below the transcript). [onOpenFile] pushes a file the document links to; web links are
- * the renderer's own. Laid out in a vertically scrolling column, so it must not scroll itself.
+ * the renderer's own. Fills the page and scrolls itself, laying out only the blocks on screen.
  */
 typealias AgentFileMarkdown = @Composable (source: String, server: OpenCodeServer, directory: String?, onOpenFile: (AgentFileReference) -> Unit) -> Unit
 
@@ -107,7 +105,7 @@ internal fun AgentFilePage(
     model: AgentFileViewerModel,
     wrapsLines: Boolean,
     showsSource: Boolean,
-    noAppOpens: Boolean,
+    status: DocumentStatus?,
     isClear: Boolean,
     pip: AgentFilePictureInPicture?,
     onOpen: (AgentFileDestination) -> Unit,
@@ -138,32 +136,30 @@ internal fun AgentFilePage(
                 if (pdf != null) {
                     AgentPdfView(pdf, Modifier.testTag("agent-file-quick-look"))
                 } else {
-                    ExternalDocumentView(reference, noAppOpens, { onExternalOpen(content.file) }, Modifier.testTag("agent-file-quick-look"))
+                    ExternalDocumentView(reference, status, { onExternalOpen(content.file) }, Modifier.testTag("agent-file-quick-look"))
                 }
             }
-            is AgentFileViewerModel.Content.Text -> AgentCodeView(content.document, wrapsLines)
+            is AgentFileViewerModel.Content.Text -> if (content.previewTooLarge) {
+                Column(Modifier.fillMaxSize()) {
+                    Text(
+                        stringResource(R.string.media_file_markdown_too_large),
+                        style = OpenCodeTextStyles.footnote,
+                        color = OpenCodeTheme.colors.secondaryText,
+                        modifier = Modifier
+                            .padding(horizontal = TranscriptMetrics.standard, vertical = TranscriptMetrics.compact)
+                            .testTag("agent-file-markdown-too-large"),
+                    )
+                    AgentCodeView(content.document, wrapsLines, Modifier.weight(1f))
+                }
+            } else {
+                AgentCodeView(content.document, wrapsLines)
+            }
             is AgentFileViewerModel.Content.Markdown -> {
                 if (showsSource || markdown == null) {
                     AgentCodeView(content.document, wrapsLines)
                 } else {
                     val fileDirectory = model.fileDirectory
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .testTag("agent-file-markdown"),
-                        contentAlignment = Alignment.TopCenter,
-                    ) {
-                        Box(
-                            Modifier
-                                .widthIn(max = TranscriptMetrics.readableColumnWidth)
-                                .fillMaxWidth()
-                                .padding(horizontal = TranscriptMetrics.contentGutter, vertical = TranscriptMetrics.turn)
-                                .navigationBarsPadding(),
-                        ) {
-                            markdown(content.source, model.server, fileDirectory) { file -> onOpen(AgentFileDestination(file, fileDirectory)) }
-                        }
-                    }
+                    markdown(content.source, model.server, fileDirectory) { file -> onOpen(AgentFileDestination(file, fileDirectory)) }
                 }
             }
         }
@@ -237,9 +233,12 @@ private fun FailedView(error: AgentFileError, onRetry: () -> Unit) {
     )
 }
 
-/** A document Android can't preview here: another app opens it. */
+internal val AgentFileReference.isApk: Boolean
+    get() = mime == AgentFileReference.mimeForExtension("apk")
+
+/** Android requires install permission to open an APK directly. */
 @Composable
-private fun ExternalDocumentView(reference: AgentFileReference, noAppOpens: Boolean, onOpen: () -> Unit, modifier: Modifier) {
+private fun ExternalDocumentView(reference: AgentFileReference, status: DocumentStatus?, onOpen: () -> Unit, modifier: Modifier) {
     Column(
         modifier.padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -250,18 +249,24 @@ private fun ExternalDocumentView(reference: AgentFileReference, noAppOpens: Bool
             Text(reference.name, style = OpenCodeTextStyles.headline, color = OpenCodeTheme.colors.text, textAlign = TextAlign.Center)
             Text(reference.typeLabel, style = OpenCodeTextStyles.subheadline, color = OpenCodeTheme.colors.secondaryText)
         }
-        OpenCodePrimaryButton(text = stringResource(R.string.media_file_open_in_another_app), onClick = onOpen)
-        if (noAppOpens) {
-            // Android only: nothing installed opens this type (Share still saves it to Files).
+        val label = if (reference.isApk) R.string.media_file_save_to_downloads else R.string.media_file_open_in_another_app
+        OpenCodePrimaryButton(text = stringResource(label), onClick = onOpen, enabled = status != DocumentStatus.Saving)
+        val message = when (status) {
+            DocumentStatus.NoApp -> R.string.media_file_no_app_message
+            DocumentStatus.Saved -> R.string.media_file_saved_to_downloads
+            DocumentStatus.SaveFailed -> R.string.media_file_save_failed
+            DocumentStatus.Saving, null -> null
+        }
+        if (message != null) {
             Text(
-                stringResource(R.string.media_file_no_app_message),
+                stringResource(message),
                 style = OpenCodeTextStyles.footnote,
                 color = OpenCodeTheme.colors.secondaryText,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .widthIn(max = 280.dp)
                     .semantics { liveRegion = LiveRegionMode.Polite }
-                    .testTag("agent-file-no-app"),
+                    .testTag(if (status == DocumentStatus.NoApp) "agent-file-no-app" else "agent-file-save-status"),
             )
         }
     }

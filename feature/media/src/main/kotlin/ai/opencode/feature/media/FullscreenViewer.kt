@@ -234,6 +234,8 @@ val TranscriptImagePreview.Page.displayTitle: String?
 
 // MARK: - Feature
 
+enum class DocumentStatus { Saving, Saved, SaveFailed, NoApp }
+
 data class DrawingHandOff(val target: String, val image: Bitmap, val drawing: ImageDrawing)
 
 /** [addDrawing] is the opener's prompt, for a viewer that [State.allowsDrawing]. */
@@ -247,7 +249,7 @@ class FullscreenViewerFeature(
         val filePath: List<TranscriptImagePreview.Page> = emptyList(),
         val shareError: AgentFileError? = null,
         val downloadError: AgentFileError? = null,
-        val noAppOpens: Boolean = false,
+        val documentStatus: DocumentStatus? = null,
         val isShowingControls: Boolean = true,
         val isSaving: Boolean = false,
         val isDismissed: Boolean = false,
@@ -284,7 +286,7 @@ class FullscreenViewerFeature(
         data class ShareFailed(val error: AgentFileError) : Action
         data object ShareErrorDismissed : Action
         data class DownloadTapped(val file: AgentFileViewerModel) : Action
-        data object DownloadFinished : Action
+        data object ExportDownloaded : Action
         data class DownloadFailed(val error: AgentFileError) : Action
         data object DownloadErrorDismissed : Action
         data class OpenFile(val file: AgentFileDestination, val gallery: TranscriptImagePreview? = null) : Action
@@ -292,6 +294,7 @@ class FullscreenViewerFeature(
         data object SourceTapped : Action
         data object WrapTapped : Action
         data class ExternalOpenTapped(val file: File) : Action
+        data class DownloadFinished(val saved: Boolean) : Action
         data class FileImageLoaded(val file: AgentFileDestination, val image: Bitmap) : Action
         data object RemoveTapped : Action
         data class DrawCapturedFrame(val pageID: String, val frame: Bitmap) : Action
@@ -338,7 +341,7 @@ class FullscreenViewerFeature(
             if (gallery != null && gallery.pages.any { it.id == gallery.id } && gallery.pages.all { gallery.pagesThrough(it) }) {
                 val back = DocumentReturn(state.preview, state.selectedID, state.filePath, state.isShowingControls)
                 val next = loadSelection(state.copy(preview = gallery, selectedID = gallery.id, filePath = emptyList(),
-                    coveredDocument = back, noAppOpens = false, shareError = null, downloadError = null, isShowingControls = true))
+                    coveredDocument = back, documentStatus = null, shareError = null, downloadError = null, isShowingControls = true))
                 Reduced(next.state, Effect.merge(Effect.cancel(ExportSlot), next.effect))
             } else navigate(state, state.filePath + TranscriptImagePreview.Page(action.file))
         } else Reduced(state)
@@ -347,7 +350,7 @@ class FullscreenViewerFeature(
             state.coveredDocument != null -> {
                 val back = state.coveredDocument
                 Reduced(state.copy(preview = back.preview, selectedID = back.selectedID, filePath = back.path,
-                    coveredDocument = null, isShowingControls = back.controls, drawing = null, shareError = null, downloadError = null, noAppOpens = false),
+                    coveredDocument = null, isShowingControls = back.controls, drawing = null, shareError = null, downloadError = null, documentStatus = null),
                     Effect.cancel(listOf(ExportSlot, PageLoadID(state.selectedID))))
             }
             else -> Reduced(state)
@@ -363,8 +366,24 @@ class FullscreenViewerFeature(
         }
         is Action.ExternalOpenTapped -> {
             val reference = state.selectedPage?.file?.reference
-            if (reference == null) Reduced(state) else Reduced(state.copy(noAppOpens = !dependency(AgentFileShareClient).view(action.file, reference.mime)))
+            val client = dependency(AgentFileShareClient)
+            when {
+                reference == null || state.documentStatus == DocumentStatus.Saving -> Reduced(state)
+                reference.isApk -> Reduced(state.copy(documentStatus = DocumentStatus.Saving),
+                    Effect.run<Action>(onError = { error, send ->
+                        AppLog.app.error { "File save failed: ${error::class.java.simpleName}" }
+                        send(Action.DownloadFinished(false))
+                    }) { send ->
+                        client.saveToDownloads(action.file, reference.mime)
+                        send(Action.DownloadFinished(true))
+                    }.cancellable(ExportSlot))
+                else -> {
+                    val opened = client.view(action.file, reference.mime)
+                    Reduced(state.copy(documentStatus = if (opened) null else DocumentStatus.NoApp))
+                }
+            }
         }
+        is Action.DownloadFinished -> Reduced(state.copy(documentStatus = if (action.saved) DocumentStatus.Saved else DocumentStatus.SaveFailed))
         is Action.FileImageLoaded -> {
             val page = state.selectedPage
             when {
@@ -459,12 +478,12 @@ class FullscreenViewerFeature(
                 }) { send ->
                     val file = model.exportFile() ?: return@run
                     downloads.save(file, model.reference.name, model.reference.mime)
-                    send(Action.DownloadFinished)
+                    send(Action.ExportDownloaded)
                 }.cancellable(ExportSlot))
             }
         }
 
-        Action.DownloadFinished -> {
+        Action.ExportDownloaded -> {
             dependency(HapticsClient).play(Haptic.success)
             Reduced(state)
         }
@@ -556,7 +575,7 @@ class FullscreenViewerFeature(
 
     private fun navigate(state: State, path: List<TranscriptImagePreview.Page>): Reduced<State, Action> = Reduced(
         state.copy(filePath = path, selectedID = path.lastOrNull()?.id ?: state.preview.id,
-            drawing = null, noAppOpens = false, shareError = null, downloadError = null),
+            drawing = null, documentStatus = null, shareError = null, downloadError = null),
         Effect.cancel(ExportSlot),
     )
 
@@ -846,7 +865,7 @@ fun FullscreenViewer(
                         })
                         file != null && image == null && page.image == null -> ({
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                AgentFilePage(file, wrapsLines, false, false, true, null, {}, {})
+                                AgentFilePage(file, wrapsLines, false, null, true, null, {}, {})
                             }
                         })
                         else -> null
@@ -857,7 +876,7 @@ fun FullscreenViewer(
                     Modifier.fillMaxSize().padding(top = safe.asPaddingValues().calculateTopPadding() + OpenCodeTopBarDefaults.height),
                     contentAlignment = Alignment.Center,
                 ) {
-                    AgentFilePage(file, wrapsLines, page.showsSource, state.noAppOpens, background == Color.Transparent, pip,
+                    AgentFilePage(file, wrapsLines, page.showsSource, state.documentStatus, background == Color.Transparent, pip,
                         onOpen = { store.send(Action.OpenFile(it, documentGallery(it))) }, onExternalOpen = { store.send(Action.ExternalOpenTapped(it)) })
                 }
                 else -> Unit

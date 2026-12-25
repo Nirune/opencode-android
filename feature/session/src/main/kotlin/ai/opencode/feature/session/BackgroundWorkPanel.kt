@@ -19,6 +19,7 @@ import ai.opencode.core.ui.OpenCodeShape
 import ai.opencode.core.ui.OpenCodeSurfaces
 import ai.opencode.core.ui.OpenCodeTextStyles
 import ai.opencode.core.ui.OpenCodeTheme
+import ai.opencode.core.ui.ProviderIcon
 import ai.opencode.core.ui.RollingNumber
 import ai.opencode.core.ui.SFSymbol
 import ai.opencode.core.ui.accessibilityFocusRequest
@@ -1299,12 +1300,17 @@ fun BackgroundWorkPanel(
                         .testTag("background-subagent-${agent.id}")
                         .then(if (agent.id == firstID) Modifier.accessibilityFocusRequest(focusRequest) else Modifier),
                 ) {
-                    AgentActivityGlyph(
-                        source = AgentActivitySource.Subagent(
-                            SubagentActivity(sessionID = agent.id, phase = SubagentActivity.Phase.running, needsInput = agent.id in waitingSessionIDs),
-                        ),
-                        isPaused = !isLive,
-                    )
+                    val providerID = agent.model?.providerID
+                    if (providerID != null && ProviderIcon.assetName(providerID, null) != "provider-synthetic") {
+                        ProviderIcon(providerID, Modifier.size(16.dp), tint = OpenCodeTheme.colors.secondaryText)
+                    } else {
+                        AgentActivityGlyph(
+                            source = AgentActivitySource.Subagent(
+                                SubagentActivity(sessionID = agent.id, phase = SubagentActivity.Phase.running, needsInput = agent.id in waitingSessionIDs),
+                            ),
+                            isPaused = !isLive,
+                        )
+                    }
                 }
             }
         }
@@ -1479,6 +1485,18 @@ fun ShellElapsedTime(
     style: TextStyle = OpenCodeTextStyles.subheadline.copy(fontFeatureSettings = "tnum"),
     color: Color = Color.Unspecified,
 ) {
+    val seconds = elapsedSeconds(since, until, isPaused)
+    Text(
+        ShellElapsedTimeFormat.compact(seconds),
+        style = style,
+        color = color,
+        maxLines = 1,
+        modifier = modifier.clearAndSetSemantics { contentDescription = ShellElapsedTimeFormat.spoken(seconds) },
+    )
+}
+
+@Composable
+internal fun elapsedSeconds(since: Instant, until: Instant?, isPaused: Boolean = false): Long {
     var now by remember { mutableStateOf(Instant.now()) }
     LaunchedEffect(since, until, isPaused) {
         now = Instant.now()
@@ -1490,14 +1508,7 @@ fun ShellElapsedTime(
             now = Instant.now()
         }
     }
-    val seconds = max(0L, Duration.between(since, until ?: now).seconds)
-    Text(
-        ShellElapsedTimeFormat.compact(seconds),
-        style = style,
-        color = color,
-        maxLines = 1,
-        modifier = modifier.clearAndSetSemantics { contentDescription = ShellElapsedTimeFormat.spoken(seconds) },
-    )
+    return max(0L, Duration.between(since, until ?: now).seconds)
 }
 
 object ShellElapsedTimeFormat {

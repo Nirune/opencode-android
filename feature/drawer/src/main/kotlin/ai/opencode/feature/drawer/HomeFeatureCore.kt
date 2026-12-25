@@ -33,7 +33,7 @@ internal fun HomeFeature.core(state: State, action: Action): Reduced<State, Acti
     val reduced = coreRoute(state, action)
     var s = reduced.state.absorbingSharedDrafts()
     val persists = when (action) {
-        is Action.SnapshotRefreshed, is Action.DeleteSessionConfirmed, is Action.DeleteSessionResponse,
+        is Action.SnapshotRefreshed, is Action.DefaultDirectoryLoaded, is Action.DeleteSessionConfirmed, is Action.DeleteSessionResponse,
         Action.TranscriptCacheFlushRequested -> true
         is Action.ServerEvent -> action.event is OpenCodeServerEvent.SessionRenamed ||
             action.event is OpenCodeServerEvent.SessionDeleted ||
@@ -125,6 +125,7 @@ private fun HomeFeature.coreRoute(state: State, action: Action): Reduced<State, 
     is Action.OfflineGraceElapsed,
     Action.NetworkRerouted,
     is Action.SnapshotRefreshed,
+    is Action.DefaultDirectoryLoaded,
     is Action.ActiveAncestryResolved,
     is Action.AttentionRefreshed,
     -> reduceConnection(state, action)
@@ -153,6 +154,13 @@ private fun HomeFeature.coreRoute(state: State, action: Action): Reduced<State, 
     is Action.SystemActionOpened,
     is Action.SystemPublishRequested,
     -> reduceSystem(state, action)
+
+    is Action.SideQuestionFinished -> {
+        val s = state.updatingSnapshot(action.sessionID) { snapshot ->
+            snapshot.copy(sideQuestions = snapshot.sideQuestions.map { if (it.id == action.result.id) it.finished(action.result) else it })
+        }
+        Reduced(s, forwardToSession(s, action.sessionID, action.result))
+    }
 
     is Action.SessionDetail -> when (val presentation = action.action) {
         is PresentationAction.Presented -> reduceSessionDetail(state, presentation.action)

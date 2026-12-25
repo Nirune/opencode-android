@@ -6,6 +6,7 @@ import ai.opencode.core.sharing.ExperimentalFeatures
 import ai.opencode.core.log.AppLog
 import ai.opencode.core.strings.localized
 import ai.opencode.core.strings.localizedPlural
+import ai.opencode.feature.system.LeftToRight
 import ai.opencode.feature.system.R
 import ai.opencode.feature.system.SessionDirectory
 import ai.opencode.feature.system.intents.SystemActionActivity
@@ -173,7 +174,8 @@ internal object PushNotifications {
         val saved = preferences.getString(LEDGER, null)
         val ledger = saved?.let { runCatching { json.decodeFromString(PushLedger.serializer(), it) }.getOrNull() } ?: PushLedger()
         val (next, result) = change(ledger)
-        if (next != ledger) preferences.edit().putString(LEDGER, json.encodeToString(PushLedger.serializer(), next)).apply()
+        // commit(), not apply(): this runs on FCM's thread, and the main thread finishes pending apply() writes when FCM's service starts.
+        if (next != ledger) preferences.edit().putString(LEDGER, json.encodeToString(PushLedger.serializer(), next)).commit()
         result
     }
 
@@ -247,6 +249,9 @@ internal object PushNotifications {
 
     private fun detail(context: Context, target: Target, shown: PushShown, open: PendingIntent?, form: PushMessage.Form?): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.push_detail)
+        if (LeftToRight.configuration(context) != null) {
+            views.setInt(R.id.push_detail_root, "setLayoutDirection", View.LAYOUT_DIRECTION_LTR)
+        }
         views.setTextViewText(R.id.push_title, shown.title)
         views.setTextViewText(R.id.push_text, shown.expandedText)
         if (shown.code.isNotEmpty()) {
