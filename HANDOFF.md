@@ -1,6 +1,6 @@
 # Handoff: OpenCode Android mod
 
-Update terakhir: 2026-12-05. Branch `main-mod` = `origin/main-mod` = `b60b6ce06`, working tree bersih.
+Update terakhir: 2026-12-31. Branch `main-mod` = `origin/main-mod` = `40301b7e3`, working tree bersih.
 
 ## Tujuan
 
@@ -38,6 +38,8 @@ sendiri plus issue upstream yang relevan. Upstream cuma dibaca, nggak pernah dis
 | `d3d0cfb93` | Colorful Replies + Pure Black (#458) |
 | `76242783c` | Import font buat UI, code dan terminal (#368) |
 | `b60b6ce06` | Gambar inline di terminal (xterm addon-image 0.9.0, Sixel + iTerm) |
+| `a0bd441b1` | Merge `android/` dari `opencode-mobile` sampai `d69d73fec` |
+| `40301b7e3` | Merge `android/` dari `opencode-mobile` sampai `697522f2b` (Pin Folder dipindah ke mode `Group by: Project` dari `#503`) |
 
 ## File penting
 
@@ -70,7 +72,7 @@ D=adb-ef9afb52-nccZ2a._adb-tls-connect._tcp
 adb -s $D install -r app/build/outputs/apk/mod/app-mod.apk
 adb -s $D shell cmd package compile -m speed -f ai.opencode.mobilecode.mod.debug
 adb -s $D shell dumpsys package ai.opencode.mobilecode.mod.debug | rg 'versionName|lastUpdateTime'
-adb -s $D shell monkey -p ai.opencode.mobilecode.mod.debug -c android.intent.category.LAUNCHER 1
+adb -s $D shell am start -n ai.opencode.mobilecode.mod.debug/ai.opencode.app.MainActivity
 
 # push setelah diizinin
 git switch -q main-mod && git merge -q --ff-only <branch> && git push origin main-mod
@@ -84,7 +86,7 @@ kemungkinan udah kehapus, bikin ulang kalau perlu).
 - Backlog kosong. Semua item udah di-push.
 - Belum dikonfirmasi eksplisit di HP: Pure Black, font code/terminal, tolak file non-font,
   Reset Fonts. Font import dan Colorful Replies udah dikonfirmasi.
-- APK di HP (17:02:11) udah berisi `b60b6ce06`. Logo fastfetch harus pakai
+- APK di HP (2026-12-31 16:47:56) udah berisi `40301b7e3` (`app-mod.apk`). Logo fastfetch harus pakai
   `fastfetch --logo-type sixel --logo-width 20 --logo-height 10` (mode iterm ditolak karena nggak ada `size=`).
 - File command `fotoprompt` di laptop masih ngelarang gambar lampiran; yang di server HP udah diganti user.
 
@@ -101,7 +103,7 @@ kemungkinan udah kehapus, bikin ulang kalau perlu).
 - `anomalyco/opencode-android` udah diarsip. Upstream sekarang `anomalyco/opencode-mobile`, folder `android/`
   (remote `mobile`, push dimatikan).
 - Sync berikutnya: `git fetch mobile dev`, lalu bikin snapshot
-  `git commit-tree "mobile/dev:android" -p 9ace0d7c7 -m "chore: import android/ from opencode-mobile <sha>"`
-  dan merge hasilnya. Ganti `9ace0d7c7` dengan snapshot terakhir setiap habis sync.
-- Branch `merge/opencode-mobile` (`a0bd441b1`) berisi merge sampai `d69d73fec`. Belum masuk `main-mod`, belum di-push.
-- 2 test `ComposerKeyboardProgressTests` gagal juga di upstream murni.
+  `git commit-tree "mobile/dev:android" -p 982b51664 -m "chore: import android/ from opencode-mobile <sha>"`
+  dan merge hasilnya. Ganti `982b51664` dengan snapshot terakhir setiap habis sync.
+- `main-mod` (`40301b7e3`, udah di-push ke `origin/main-mod`) berisi merge sampai `697522f2b` (snapshot `982b51664`).
+- Catatan drawer (`#503`): upstream menjadikan desktop-style session list satu-satunya list; fitur mod Pin Folder sekarang ada di mode `Group by: Project` (tekan tahan header project -> Pin/Unpin Folder, tetap pakai `SharedKeys.pinnedDrawerFolders`).
