@@ -69,7 +69,6 @@
     <string name="voice_notification_call_ended">کال مُک گئی</string>
     <string name="voice_notification_end">مکاؤ</string>
     <!-- Call status caption -->
-    <string name="voice_status_connecting_via">%1$s راہیں جڑ رہیا اے…</string>
     <string name="voice_status_weak_connection">کمزور کنکشن</string>
     <string name="voice_status_paused">رُکیا ہویا</string>
     <string name="voice_status_needs_input">تہاڈا ان پٹ چاہیدا اے</string>
@@ -152,6 +151,8 @@
     <string name="voice_error_connection_setup">وائس کنکشن سیٹ اپ نئیں ہو سکیا۔</string>
     <string name="voice_error_safety_filter">اک سیفٹی فلٹر نے وائس کال مُکا دتی۔</string>
     <string name="voice_error_audio_reset">سسٹم نے آڈیو ری سیٹ کر دتا۔ کال فیر شروع کرو۔</string>
+    <string name="voice_error_call_start_failed">وائس کال شروع نئیں ہو سکی</string>
+    <string name="voice_error_call_continue_failed">وائس کال جاری نئیں رکھی جا سکی</string>
     <string name="voice_error_missing_phone_key">آواز ورتن لئی ترتیبات وچ اپنی %1$s API کلید شامل کرو۔</string>
 
     <!-- Voice accents -->

@@ -69,7 +69,6 @@
     <string name="voice_notification_call_ended">Cuộc gọi đã kết thúc</string>
     <string name="voice_notification_end">Kết thúc</string>
     <!-- Call status caption -->
-    <string name="voice_status_connecting_via">Đang kết nối qua %1$s…</string>
     <string name="voice_status_weak_connection">Kết nối yếu</string>
     <string name="voice_status_paused">Đã tạm dừng</string>
     <string name="voice_status_needs_input">Cần bạn phản hồi</string>
@@ -150,6 +149,8 @@
     <string name="voice_error_connection_setup">Không thể thiết lập kết nối thoại.</string>
     <string name="voice_error_safety_filter">Bộ lọc an toàn đã kết thúc cuộc gọi thoại.</string>
     <string name="voice_error_audio_reset">Hệ thống đã đặt lại âm thanh. Hãy bắt đầu lại cuộc gọi.</string>
+    <string name="voice_error_call_start_failed">Không thể bắt đầu cuộc gọi thoại</string>
+    <string name="voice_error_call_continue_failed">Không thể tiếp tục cuộc gọi thoại</string>
     <string name="voice_error_missing_phone_key">Thêm khóa API %1$s của bạn trong Cài đặt để dùng giọng nói.</string>
 
     <!-- Voice accents -->

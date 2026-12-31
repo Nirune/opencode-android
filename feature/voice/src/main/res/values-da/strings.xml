@@ -69,7 +69,6 @@
     <string name="voice_notification_call_ended">Opkald afsluttet</string>
     <string name="voice_notification_end">Afslut</string>
     <!-- Call status caption -->
-    <string name="voice_status_connecting_via">Opretter forbindelse via %1$s…</string>
     <string name="voice_status_weak_connection">Svag forbindelse</string>
     <string name="voice_status_paused">På pause</string>
     <string name="voice_status_needs_input">Afventer dit input</string>
@@ -152,6 +151,8 @@
     <string name="voice_error_connection_setup">Taleforbindelsen kunne ikke oprettes.</string>
     <string name="voice_error_safety_filter">Et sikkerhedsfilter afsluttede stemmeopkaldet.</string>
     <string name="voice_error_audio_reset">Systemet nulstillede lyden. Start opkaldet igen.</string>
+    <string name="voice_error_call_start_failed">Kunne ikke starte stemmeopkaldet</string>
+    <string name="voice_error_call_continue_failed">Kunne ikke fortsætte stemmeopkaldet</string>
     <string name="voice_error_missing_phone_key">Tilføj din %1$s API-nøgle i indstillingerne for at bruge tale.</string>
 
     <!-- Voice accents -->

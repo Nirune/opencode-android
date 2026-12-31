@@ -69,7 +69,6 @@
     <string name="voice_notification_call_ended">Símtali lokið</string>
     <string name="voice_notification_end">Ljúka</string>
     <!-- Call status caption -->
-    <string name="voice_status_connecting_via">Tengist um %1$s…</string>
     <string name="voice_status_weak_connection">Veik tenging</string>
     <string name="voice_status_paused">Í hléi</string>
     <string name="voice_status_needs_input">Þarf svar frá þér</string>
@@ -152,6 +151,8 @@
     <string name="voice_error_connection_setup">Ekki tókst að koma á raddtengingu.</string>
     <string name="voice_error_safety_filter">Öryggissía lauk raddsímtalinu.</string>
     <string name="voice_error_audio_reset">Kerfið endurstillti hljóðið. Byrjaðu símtalið aftur.</string>
+    <string name="voice_error_call_start_failed">Ekki tókst að hefja raddsímtalið</string>
+    <string name="voice_error_call_continue_failed">Ekki tókst að halda áfram með raddsímtalið</string>
     <string name="voice_error_missing_phone_key">Bættu við %1$s API lyklinum þínum í stillingum til að nota raddsamtöl.</string>
 
     <!-- Voice accents -->

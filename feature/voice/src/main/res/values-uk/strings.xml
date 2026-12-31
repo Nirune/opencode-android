@@ -69,7 +69,6 @@
     <string name="voice_notification_call_ended">Дзвінок завершено</string>
     <string name="voice_notification_end">Завершити</string>
     <!-- Call status caption -->
-    <string name="voice_status_connecting_via">Підключення через %1$s…</string>
     <string name="voice_status_weak_connection">Слабке з’єднання</string>
     <string name="voice_status_paused">На паузі</string>
     <string name="voice_status_needs_input">Потрібна ваша відповідь</string>
@@ -156,6 +155,8 @@
     <string name="voice_error_connection_setup">Не вдалося встановити голосове з’єднання.</string>
     <string name="voice_error_safety_filter">Фільтр безпеки завершив голосовий дзвінок.</string>
     <string name="voice_error_audio_reset">Система скинула аудіо. Почніть дзвінок знову.</string>
+    <string name="voice_error_call_start_failed">Не вдалося почати голосовий дзвінок</string>
+    <string name="voice_error_call_continue_failed">Не вдалося продовжити голосовий дзвінок</string>
     <string name="voice_error_missing_phone_key">Додайте свій ключ API %1$s у налаштуваннях, щоб користуватися голосом.</string>
 
     <!-- Voice accents -->

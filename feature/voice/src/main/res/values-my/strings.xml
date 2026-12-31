@@ -69,7 +69,6 @@
     <string name="voice_notification_call_ended">ခေါ်ဆိုမှု ပြီးဆုံးပါပြီ</string>
     <string name="voice_notification_end">အဆုံးသတ်ပါ</string>
     <!-- Call status caption -->
-    <string name="voice_status_connecting_via">%1$s မှတစ်ဆင့် ချိတ်ဆက်နေသည်…</string>
     <string name="voice_status_weak_connection">ချိတ်ဆက်မှု အားနည်းသည်</string>
     <string name="voice_status_paused">ခဏရပ်ထားသည်</string>
     <string name="voice_status_needs_input">သင့်တုံ့ပြန်မှု လိုအပ်သည်</string>
@@ -150,6 +149,8 @@
     <string name="voice_error_connection_setup">အသံချိတ်ဆက်မှုကို မတည်ဆောက်နိုင်ပါ။</string>
     <string name="voice_error_safety_filter">ဘေးကင်းရေး စစ်ထုတ်မှုက အသံခေါ်ဆိုမှုကို အဆုံးသတ်လိုက်သည်။</string>
     <string name="voice_error_audio_reset">စနစ်က အသံကို ပြန်လည်သတ်မှတ်လိုက်သည်။ ခေါ်ဆိုမှုကို ပြန်စတင်ပါ။</string>
+    <string name="voice_error_call_start_failed">အသံခေါ်ဆိုမှုကို မစတင်နိုင်ပါ</string>
+    <string name="voice_error_call_continue_failed">အသံခေါ်ဆိုမှုကို ဆက်မလုပ်နိုင်ပါ</string>
     <string name="voice_error_missing_phone_key">အသံကို သုံးရန် ဆက်တင်များတွင် သင့် %1$s API သော့ကို ထည့်ပါ။</string>
 
     <!-- Voice accents -->

@@ -69,7 +69,6 @@
     <string name="voice_notification_call_ended">Zvans beidzies</string>
     <string name="voice_notification_end">Beigt</string>
     <!-- Call status caption -->
-    <string name="voice_status_connecting_via">Veido savienojumu, izmantojot %1$s…</string>
     <string name="voice_status_weak_connection">Vājš savienojums</string>
     <string name="voice_status_paused">Pauzēts</string>
     <string name="voice_status_needs_input">Vajadzīga tava atbilde</string>
@@ -154,6 +153,8 @@
     <string name="voice_error_connection_setup">Neizdevās izveidot balss savienojumu.</string>
     <string name="voice_error_safety_filter">Drošības filtrs pārtrauca balss zvanu.</string>
     <string name="voice_error_audio_reset">Sistēma atiestatīja audio. Sāc zvanu vēlreiz.</string>
+    <string name="voice_error_call_start_failed">Neizdevās sākt balss zvanu</string>
+    <string name="voice_error_call_continue_failed">Neizdevās turpināt balss zvanu</string>
     <string name="voice_error_missing_phone_key">Iestatījumos pievieno savu %1$s API atslēgu, lai izmantotu balsi.</string>
 
     <!-- Voice accents -->

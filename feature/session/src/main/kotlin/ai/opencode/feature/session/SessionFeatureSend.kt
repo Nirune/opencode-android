@@ -423,6 +423,10 @@ internal fun SessionFeature.sendComposer(
         next = next.copy(sharedSessionID = null)
         val (settled, cancelRevert) = next.settleRevertForNewPrompt()
         next = settled.noteOwnSend().supersedeRunWork()
+        // A queued command waits behind the run, which its picks mustn't switch.
+        val waitsBehindRun = next.isRunning && delivery == OpenCodeDelivery.Queue
+        val agent = if (waitsBehindRun) null else next.waitingAgent
+        val model = if (waitsBehindRun) null else next.sendModel
         val windowReset = if (next.browsingWindowStartID != null) scheduleWindowReset(next) else Effect.none()
         next = next.copy(browsingWindowStartID = null, isAwaitingReply = true)
         val server = next.server
@@ -445,6 +449,22 @@ internal fun SessionFeature.sendComposer(
                             created.id
                         } else {
                             return@run
+                        }
+                        if (agent != null) {
+                            try {
+                                client.switchAgent(server, sessionID, agent)
+                            } catch (error: OpenCodeClientError) {
+                                throw if (error.isLocationMissing) error else error.copy(message = localized(R.string.session_switch_agent_failed, error.message))
+                            }
+                            send(Action.AgentApplied(sessionID, agent))
+                        }
+                        if (model != null) {
+                            try {
+                                client.switchModel(server, sessionID, model)
+                            } catch (error: OpenCodeClientError) {
+                                throw if (error.isLocationMissing) error else error.copy(message = localized(R.string.session_switch_model_failed, error.message))
+                            }
+                            send(Action.ModelApplied(sessionID, model))
                         }
                         client.sendCommand(server, sessionID, command.name, command.argumentsText, command.mentions, delivery)
                         send(Action.Autocomplete(ComposerAutocompleteAction.CommandFinished(ComposerCommandResult.Success(sessionID))))
@@ -605,7 +625,7 @@ internal fun SessionFeature.submit(
     next = settled.noteOwnSend()
     // The composer's model as it is now, even for a retry: a pick made since the send failed goes with it.
     val model = next.sendModel
-    val agent = if (next.agentSelection.isEnabled.value) next.sendAgent else null
+    val agent = next.waitingAgent
     // Every send before the session exists goes to the one its first send creates.
     val lane: PromptOutbox.Lane
     val current = next.session
@@ -701,7 +721,8 @@ internal fun releaseAutoBackgroundClaim(messageID: String, state: State): State 
 /** A pick waits for the next send. A draft's model goes with every send until its session exists (`sendModel`). */
 internal fun pick(model: OpenCodeModelRef, state: State): State {
     val next = state.copy(currentModel = model)
-    return if (next.session != null) next.copy(pendingModel = model) else next
+    if (next.session != null) return next.copy(pendingModel = model)
+    return next.copy(agentSelection = next.agentSelection.copy(automaticModel = null))
 }
 
 /**

@@ -69,7 +69,6 @@
     <string name="voice_notification_call_ended">Kõne lõppes</string>
     <string name="voice_notification_end">Lõpeta</string>
     <!-- Call status caption -->
-    <string name="voice_status_connecting_via">Ühendamine %1$s kaudu…</string>
     <string name="voice_status_weak_connection">Nõrk ühendus</string>
     <string name="voice_status_paused">Peatatud</string>
     <string name="voice_status_needs_input">Vajab sinu sisendit</string>
@@ -152,6 +151,8 @@
     <string name="voice_error_connection_setup">Häälühendust ei saanud luua.</string>
     <string name="voice_error_safety_filter">Turvafilter lõpetas häälkõne.</string>
     <string name="voice_error_audio_reset">Süsteem lähtestas heli. Alusta kõnet uuesti.</string>
+    <string name="voice_error_call_start_failed">Häälkõne alustamine ebaõnnestus</string>
+    <string name="voice_error_call_continue_failed">Häälkõne jätkamine ebaõnnestus</string>
     <string name="voice_error_missing_phone_key">Hääle kasutamiseks lisa seadetes oma %1$s API klahv.</string>
 
     <!-- Voice accents -->

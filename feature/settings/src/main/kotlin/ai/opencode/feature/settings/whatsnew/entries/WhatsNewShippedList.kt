@@ -26,9 +26,11 @@ private var builtEntries: List<WhatsNewEntry> = emptyList()
 
 private fun buildEntries(): List<WhatsNewEntry> =
     listOf(
+        WhatsNewShipped.openAtLaunch,
         WhatsNewShipped.sendVoiceAsAudio,
         WhatsNewShipped.connectProviders,
         WhatsNewShipped.resonanceOnboarding,
+        WhatsNewShipped.noConnectingCaption,
         WhatsNewShipped.backgroundScripts,
         WhatsNewShipped.drawerCallPhone,
         WhatsNewShipped.sessionMedia,
@@ -37,7 +39,6 @@ private fun buildEntries(): List<WhatsNewEntry> =
         WhatsNewShipped.drawOnImages,
         WhatsNewShipped.streamedReplyPrefix,
         WhatsNewShipped.defaultModel,
-        WhatsNewShipped.connectingCaptionGlass,
         WhatsNewShipped.onePicker,
         WhatsNewShipped.renameClearButton,
         WhatsNewShipped.serverVoice,
@@ -72,7 +73,6 @@ private fun buildEntries(): List<WhatsNewEntry> =
         WhatsNewShipped.voiceWaitsForYou,
         WhatsNewShipped.composerTextSelection,
         WhatsNewShipped.firstPairingReadySession,
-        WhatsNewShipped.inboxSidebarExperiment,
         WhatsNewShipped.drawerDragFollowsFinger,
         WhatsNewShipped.steadierRoundTrip,
         WhatsNewShipped.sendAfterAPause,

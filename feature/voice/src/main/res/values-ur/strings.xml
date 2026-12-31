@@ -69,7 +69,6 @@
     <string name="voice_notification_call_ended">کال ختم ہو گئی</string>
     <string name="voice_notification_end">ختم کریں</string>
     <!-- Call status caption -->
-    <string name="voice_status_connecting_via">%1$s کے ذریعے منسلک ہو رہا ہے…</string>
     <string name="voice_status_weak_connection">کمزور کنکشن</string>
     <string name="voice_status_paused">رکا ہوا</string>
     <string name="voice_status_needs_input">آپ کا ان پٹ درکار ہے</string>
@@ -152,6 +151,8 @@
     <string name="voice_error_connection_setup">وائس کنکشن سیٹ اپ نہیں ہو سکا۔</string>
     <string name="voice_error_safety_filter">سیفٹی فلٹر نے وائس کال ختم کر دی۔</string>
     <string name="voice_error_audio_reset">سسٹم نے آڈیو ری سیٹ کر دیا۔ کال دوبارہ شروع کریں۔</string>
+    <string name="voice_error_call_start_failed">وائس کال شروع نہیں ہو سکی</string>
+    <string name="voice_error_call_continue_failed">وائس کال جاری نہیں رکھی جا سکی</string>
     <string name="voice_error_missing_phone_key">آواز استعمال کرنے کے لیے ترتیبات میں اپنی %1$s API کلید شامل کریں۔</string>
 
     <!-- Voice accents -->

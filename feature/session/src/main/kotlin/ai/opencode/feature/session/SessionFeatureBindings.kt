@@ -118,7 +118,7 @@ internal fun SessionFeature.reduceCallAndBindings(state: State, action: Action):
             } else {
                 val quote = ComposerQuote(id = uuid.next().toString(), text = cleaned)
                 var next = state.withPendingQuotes(state.pendingQuotes + quote).withUndoSnapshot(null)
-                next = next.copy(composerFocusRequest = next.composerFocusRequest + 1)
+                next = next.copy(quoteCommentRequest = quote.id)
                 haptics.play(Haptic.tap)
                 Reduced(next)
             }
@@ -282,6 +282,13 @@ private fun SessionFeature.reduceVoice(state: State, action: PresentationAction<
         // A delegation applied the pick before its prompt, as a typed send would; one picked since still waits.
         is VoiceFeature.DelegateAction.PendingModelApplied -> Reduced(state.modelApplied(delegate.model, delegate.sessionID))
 
+        is VoiceFeature.DelegateAction.AgentApplied -> Reduced(state.agentApplied(delegate.agent, delegate.sessionID))
+
+        is VoiceFeature.DelegateAction.AgentWaiting -> {
+            state.agentSelection.sessionAgents.update { it + (delegate.sessionID to delegate.agent) }
+            Reduced(state)
+        }
+
         // A session the call created couldn't take the draft's model: it waits here, shown on the
         // model button, for the next send.
         is VoiceFeature.DelegateAction.PickWaiting ->
@@ -420,7 +427,6 @@ internal fun applyAutocomplete(state: State, outcome: ComposerAutocompleteOutcom
     var next = state.copy(autocomplete = outcome.autocomplete)
     if (outcome.draft != next.draft) next = next.withDraft(outcome.draft)
     when (val command = outcome.command) {
-        ComposerCommandOutcome.Succeeded -> if (next.session != null) next = next.copy(pendingModel = null)
         is ComposerCommandOutcome.Failed -> {
             next = next.copy(isAwaitingReply = false)
             (command.failure.draft as? DraftState)?.let { next = next.keepAsDraft(it) }

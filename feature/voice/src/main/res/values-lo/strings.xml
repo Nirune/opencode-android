@@ -69,7 +69,6 @@
     <string name="voice_notification_call_ended">ການໂທສິ້ນສຸດແລ້ວ</string>
     <string name="voice_notification_end">ວາງສາຍ</string>
     <!-- Call status caption -->
-    <string name="voice_status_connecting_via">ກຳລັງເຊື່ອມຕໍ່ຜ່ານ %1$s…</string>
     <string name="voice_status_weak_connection">ສັນຍານອ່ອນ</string>
     <string name="voice_status_paused">ຢຸດຊົ່ວຄາວແລ້ວ</string>
     <string name="voice_status_needs_input">ຕ້ອງການຄຳຕອບຈາກເຈົ້າ</string>
@@ -150,6 +149,8 @@
     <string name="voice_error_connection_setup">ຕັ້ງຄ່າການເຊື່ອມຕໍ່ສຽງບໍ່ໄດ້.</string>
     <string name="voice_error_safety_filter">ຕົວກັ່ນຕອງຄວາມປອດໄພໄດ້ຢຸດການໂທດ້ວຍສຽງ.</string>
     <string name="voice_error_audio_reset">ລະບົບໄດ້ຣີເຊັດສຽງ. ເລີ່ມການໂທໃໝ່.</string>
+    <string name="voice_error_call_start_failed">ເລີ່ມການໂທດ້ວຍສຽງບໍ່ໄດ້</string>
+    <string name="voice_error_call_continue_failed">ສືບຕໍ່ການໂທດ້ວຍສຽງບໍ່ໄດ້</string>
     <string name="voice_error_missing_phone_key">ເພີ່ມລະຫັດ API %1$s ຂອງເຈົ້າໃນການຕັ້ງຄ່າເພື່ອໃຊ້ສຽງ.</string>
 
     <!-- Voice accents -->

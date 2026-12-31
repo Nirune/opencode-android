@@ -69,7 +69,6 @@
     <string name="voice_notification_call_ended">A hívás véget ért</string>
     <string name="voice_notification_end">Befejezés</string>
     <!-- Call status caption -->
-    <string name="voice_status_connecting_via">Csatlakozás ezen keresztül: %1$s…</string>
     <string name="voice_status_weak_connection">Gyenge kapcsolat</string>
     <string name="voice_status_paused">Szüneteltetve</string>
     <string name="voice_status_needs_input">Önre vár</string>
@@ -152,6 +151,8 @@
     <string name="voice_error_connection_setup">Nem sikerült létrehozni a hangkapcsolatot.</string>
     <string name="voice_error_safety_filter">Egy biztonsági szűrő megszakította a hanghívást.</string>
     <string name="voice_error_audio_reset">A rendszer alaphelyzetbe állította a hangot. Indítsa újra a hívást.</string>
+    <string name="voice_error_call_start_failed">Nem sikerült elindítani a hanghívást</string>
+    <string name="voice_error_call_continue_failed">Nem sikerült folytatni a hanghívást</string>
     <string name="voice_error_missing_phone_key">A hang használatához adja meg %1$s API kulcsát a Beállításokban.</string>
 
     <!-- Voice accents -->

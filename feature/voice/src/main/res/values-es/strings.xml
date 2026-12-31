@@ -69,7 +69,6 @@
     <string name="voice_notification_call_ended">Llamada finalizada</string>
     <string name="voice_notification_end">Fin</string>
     <!-- Call status caption -->
-    <string name="voice_status_connecting_via">Conectando a través de %1$s…</string>
     <string name="voice_status_weak_connection">Conexión débil</string>
     <string name="voice_status_paused">En pausa</string>
     <string name="voice_status_needs_input">Necesita tu respuesta</string>
@@ -154,6 +153,8 @@
     <string name="voice_error_connection_setup">No se pudo establecer la conexión de voz.</string>
     <string name="voice_error_safety_filter">Un filtro de seguridad finalizó la llamada de voz.</string>
     <string name="voice_error_audio_reset">El sistema restableció el audio. Inicia la llamada de nuevo.</string>
+    <string name="voice_error_call_start_failed">No se pudo iniciar la llamada de voz</string>
+    <string name="voice_error_call_continue_failed">No se pudo continuar la llamada de voz</string>
     <string name="voice_error_missing_phone_key">Añade tu clave API de %1$s en Ajustes para usar la voz.</string>
 
     <!-- Voice accents -->

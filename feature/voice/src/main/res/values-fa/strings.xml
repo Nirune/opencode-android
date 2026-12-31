@@ -69,7 +69,6 @@
     <string name="voice_notification_call_ended">تماس پایان یافت</string>
     <string name="voice_notification_end">پایان</string>
     <!-- Call status caption -->
-    <string name="voice_status_connecting_via">در حال اتصال از طریق %1$s…</string>
     <string name="voice_status_weak_connection">اتصال ضعیف</string>
     <string name="voice_status_paused">در حالت مکث</string>
     <string name="voice_status_needs_input">نیاز به ورودی شما</string>
@@ -152,6 +151,8 @@
     <string name="voice_error_connection_setup">برقراری اتصال صوتی ممکن نشد.</string>
     <string name="voice_error_safety_filter">فیلتر ایمنی به تماس صوتی پایان داد.</string>
     <string name="voice_error_audio_reset">صدا توسط سیستم بازنشانی شد. تماس را دوباره شروع کنید.</string>
+    <string name="voice_error_call_start_failed">شروع تماس صوتی ممکن نشد</string>
+    <string name="voice_error_call_continue_failed">ادامه تماس صوتی ممکن نشد</string>
     <string name="voice_error_missing_phone_key">برای استفاده از قابلیت صوتی، کلید API %1$s خود را در تنظیمات اضافه کنید.</string>
 
     <!-- Voice accents -->

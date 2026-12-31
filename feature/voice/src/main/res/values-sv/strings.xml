@@ -69,7 +69,6 @@
     <string name="voice_notification_call_ended">Samtalet avslutades</string>
     <string name="voice_notification_end">Avsluta</string>
     <!-- Call status caption -->
-    <string name="voice_status_connecting_via">Ansluter via %1$s…</string>
     <string name="voice_status_weak_connection">Svag anslutning</string>
     <string name="voice_status_paused">Pausat</string>
     <string name="voice_status_needs_input">Väntar på ditt svar</string>
@@ -152,6 +151,8 @@
     <string name="voice_error_connection_setup">Kunde inte upprätta röstanslutningen.</string>
     <string name="voice_error_safety_filter">Ett säkerhetsfilter avslutade röstsamtalet.</string>
     <string name="voice_error_audio_reset">Systemet återställde ljudet. Starta samtalet igen.</string>
+    <string name="voice_error_call_start_failed">Kunde inte starta röstsamtalet</string>
+    <string name="voice_error_call_continue_failed">Kunde inte fortsätta röstsamtalet</string>
     <string name="voice_error_missing_phone_key">Lägg till din API-nyckel för %1$s i inställningarna för att använda röst.</string>
 
     <!-- Voice accents -->
