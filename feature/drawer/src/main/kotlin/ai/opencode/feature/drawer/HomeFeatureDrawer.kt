@@ -5,13 +5,10 @@ import ai.opencode.core.dependencies.DateClient
 import ai.opencode.core.dependencies.dependency
 import ai.opencode.core.diagnostics.LabMarks
 import ai.opencode.core.diagnostics.PerfTimeline
-import ai.opencode.core.experiments.ExperimentalFeatures
-import ai.opencode.core.experiments.key
 import ai.opencode.core.haptics.Haptic
 import ai.opencode.core.haptics.HapticsClient
 import ai.opencode.core.log.AppLog
 import ai.opencode.core.log.CallTrigger
-import ai.opencode.core.sharing.ExperimentalFeature
 import ai.opencode.core.sharing.SharedKeys
 import ai.opencode.core.sharing.shared
 import ai.opencode.core.store.Effect
@@ -31,10 +28,8 @@ import ai.opencode.feature.settings.SettingsFeature
 import ai.opencode.feature.system.SystemAction
 import ai.opencode.feature.system.notifications.SessionNotificationsClient
 import ai.opencode.feature.system.share.ShareInboxClient
-import ai.opencode.server.CachedHomeSnapshot
 import ai.opencode.server.OpenCodeClient
 import ai.opencode.server.OpenCodeClientError
-import ai.opencode.server.ServerSharedKeys
 import ai.opencode.server.model.OpenCodeSession
 import ai.opencode.server.model.OpenCodeTranscriptItem
 import ai.opencode.server.model.keepingFirstPrompts
@@ -89,14 +84,6 @@ internal fun HomeFeature.reduceDrawer(state: State, action: Action): HomeReduced
                 reduced.effect
             }
             return Reduced(s, Effect.merge(effects))
-        }
-
-        is Action.DrawerFolderTapped -> {
-            val key = "${state.server.persistenceID}|${action.folderID}"
-            val keys = state.collapsedFolderKeys.let { if (key in it) it - key else it + key }
-            shared(SharedKeys.collapsedDrawerFolders).set(keys)
-            dependency(HapticsClient).play(Haptic.selection)
-            return Reduced(state.copy(collapsedFolderKeys = keys))
         }
 
         is Action.DrawerFolderPinToggled -> {
@@ -162,9 +149,7 @@ internal fun HomeFeature.reduceDrawer(state: State, action: Action): HomeReduced
         Action.NewSessionTapped -> {
             // A draft is local; the server is only needed on first send. Only a confirmed outage blocks it.
             if (state.connectionStatus == HomeConnectionFeature.State.ConnectionStatus.disconnected) return Reduced(state)
-            val listsOwnProject = dependency(ExperimentalFeatures)(ExperimentalFeature.sessionList) && state.drawerProjectServer == null
-            val project = if (listsOwnProject) state.drawerProject else null
-            return Reduced(state.leavingCatchUp().openingDraft(directory = project?.directory, reason = "you tapped New Session"))
+            return Reduced(state.leavingCatchUp().openingDraft(directory = null, reason = "you tapped New Session"))
         }
 
         is Action.NewSessionInProjectTapped -> {
@@ -172,22 +157,35 @@ internal fun HomeFeature.reduceDrawer(state: State, action: Action): HomeReduced
             return Reduced(state.leavingCatchUp().openingDraft(directory = action.directory, reason = "you tapped a project's New Session"))
         }
 
-        is Action.DrawerProjectChanged ->
-            return Reduced(state.copy(drawerProject = action.project, drawerProjectServer = action.server))
-
-        is Action.OpenSessionClosed -> {
-            val key = action.server.persistenceID + "|" + action.sessionID
-            return Reduced(state.updatingOpenSessionKeys { keys -> keys.filterNot { it == key } })
+        is Action.SessionListGroupingChanged -> {
+            val key = shared(SharedKeys.sessionListGrouping)
+            if (key.value != action.grouping) {
+                key.set(action.grouping)
+                haptics.play(Haptic.selection)
+            }
+            return Reduced(state)
         }
 
-        is Action.OtherServerSnapshotLoaded -> {
-            val id = action.server.persistenceID
-            val saved = shared(ServerSharedKeys.savedServers).value.any { it.persistenceID == id }
-            if (!saved || id == state.server.persistenceID) return Reduced(state)
-            val snapshots = shared(ServerSharedKeys.cachedHomeSnapshots)
-            val known = snapshots.value[id]?.snapshot?.sessions.orEmpty()
-            val snapshot = action.snapshot.copy(sessions = action.snapshot.sessions.keepingFirstPrompts(known))
-            snapshots.update { it + (id to CachedHomeSnapshot(serverID = id, snapshot = snapshot, capturedAt = dependency(HomeSnapshotDate).now())) }
+        is Action.SessionListShowsTimeChanged -> {
+            shared(SharedKeys.sessionListShowsTime).set(action.on)
+            return Reduced(state)
+        }
+
+        is Action.SessionListShowsProjectChanged -> {
+            shared(SharedKeys.sessionListShowsProject).set(action.on)
+            return Reduced(state)
+        }
+
+        is Action.SessionListShowsCountChanged -> {
+            shared(SharedKeys.sessionListShowsCount).set(action.on)
+            return Reduced(state)
+        }
+
+        is Action.SessionListSectionToggled -> {
+            haptics.play(Haptic.selection)
+            shared(SharedKeys.sessionListCollapsedSections).update { collapsed ->
+                if (action.sectionID in collapsed) collapsed - action.sectionID else collapsed + action.sectionID
+            }
             return Reduced(state)
         }
 
@@ -270,6 +268,12 @@ internal fun HomeFeature.reduceDrawer(state: State, action: Action): HomeReduced
                 if (state.isHidden(action.sessionID)) state.updatingHiddenSessionKeys { it - key }
                 else state.updatingHiddenSessionKeys { it + key },
             )
+        }
+
+        is Action.ToggleOpenAtLaunch -> {
+            if (state.sessions.none { it.id == action.sessionID }) return Reduced(state)
+            haptics.play(Haptic.selection)
+            return Reduced(state.togglingOpenAtLaunch(action.sessionID))
         }
 
         is Action.MovePinUp -> {
@@ -382,6 +386,54 @@ internal fun HomeFeature.reduceDrawer(state: State, action: Action): HomeReduced
         }
 
         Action.ClearDeletionError -> return Reduced(state.copy(deletionError = null))
+
+        is Action.RenameSessionTapped -> {
+            val session = state.sessions.firstOrNull { it.id == action.sessionID } ?: return Reduced(state)
+            return Reduced(state.copy(pendingRename = session, renameDraft = session.title, deletionError = null))
+        }
+
+        is Action.RenameDraftChanged -> return Reduced(state.copy(renameDraft = action.draft))
+
+        Action.RenameSessionCancelled -> return Reduced(state.copy(pendingRename = null))
+
+        Action.RenameSessionSubmitted -> {
+            val session = state.pendingRename ?: return Reduced(state)
+            val s = state.copy(pendingRename = null)
+            val title = state.renameDraft.trim()
+            if (title.isEmpty() || title == session.title.trim()) return Reduced(s)
+            haptics.play(Haptic.tap)
+            val server = s.server
+            val client = dependency(OpenCodeClient)
+            return Reduced(
+                s,
+                Effect.run<Action> { send ->
+                    val error = try {
+                        client.renameSession(server, session.id, title)
+                        null
+                    } catch (cancellation: CancellationException) {
+                        throw cancellation
+                    } catch (failure: OpenCodeClientError) {
+                        failure
+                    }
+                    send(Action.RenameSessionResponse(session.id, title, error))
+                }.cancellable(HomeFeature.CancelID.RenameSession(session.id), cancelInFlight = true),
+            )
+        }
+
+        is Action.RenameSessionResponse -> {
+            val error = action.error ?: return sessionRenamed(state, action.sessionID, action.title)
+            val title = state.sessions.firstOrNull { it.id == action.sessionID }?.title ?: action.title
+            val failure = DrawerFailure(DrawerFailure.Action.rename, title, error.message)
+            haptics.play(Haptic.error)
+            val clock = dependency(Clock)
+            return Reduced(
+                state.copy(deletionError = failure.joining(state.deletionError)),
+                Effect.run<Action> { send ->
+                    clock.sleep(5.seconds)
+                    send(Action.ClearDeletionError)
+                }.cancellable(HomeFeature.CancelID.DeletionError, cancelInFlight = true),
+            )
+        }
 
         is Action.MarkRead -> {
             val session = state.sessions.firstOrNull { it.id == action.sessionID } ?: return Reduced(state)
@@ -542,7 +594,6 @@ internal fun HomeFeature.openViewedSession(
     reason: String = "you opened it",
 ): HomeReduced {
     var s = state.updatingLastViewedSessionIDs { it + (state.server.persistenceID to session.id) }
-        .notingSessionOpened(session)
         .markingReadLocally(session)
     val openedNewDetail = opensDetail && s.sessionDetail?.session?.id != session.id
     var cancel: Effect<Action> = Effect.none()

@@ -69,7 +69,6 @@
     <string name="voice_notification_call_ended">Jaň tamamlandy</string>
     <string name="voice_notification_end">Tamamla</string>
     <!-- Call status caption -->
-    <string name="voice_status_connecting_via">%1$s arkaly birikdirilýär…</string>
     <string name="voice_status_weak_connection">Gowşak baglanyşyk</string>
     <string name="voice_status_paused">Säginildi</string>
     <string name="voice_status_needs_input">Jogabyňyz gerek</string>
@@ -152,6 +151,8 @@
     <string name="voice_error_connection_setup">Ses baglanyşygyny gurup bolmady.</string>
     <string name="voice_error_safety_filter">Howpsuzlyk süzgüji sesli jaňy tamamlady.</string>
     <string name="voice_error_audio_reset">Ulgam ses sazlamalaryny täzeden düzdi. Jaňy täzeden başlaň.</string>
+    <string name="voice_error_call_start_failed">Sesli jaňy başladyp bolmady</string>
+    <string name="voice_error_call_continue_failed">Sesli jaňy dowam etdirip bolmady</string>
     <string name="voice_error_missing_phone_key">Sesi ulanmak üçin Sazlamalarda %1$s API açaryňyzy goşuň.</string>
 
     <!-- Voice accents -->

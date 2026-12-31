@@ -133,25 +133,21 @@ object SharedKeys {
     /** Pinned sessions. */
     val pinnedSessionKeys = SharedKey.fileStorage<List<String>>(FileDirectory.Documents, "followed-sessions.json", emptyList())
 
-    /** Folder groups folded shut in the drawer (`server|folder`). */
-    val collapsedDrawerFolders = SharedKey.fileStorage<List<String>>(FileDirectory.Documents, "collapsed-drawer-folders.json", emptyList())
-
-    /** Folders pinned above Recents in the drawer (`server|folder`), in pin order. */
+    /** Folders pinned above Projects in the drawer (`server|folder`), in pin order. */
     val pinnedDrawerFolders = SharedKey.fileStorage<List<String>>(FileDirectory.Documents, "pinned-drawer-folders.json", emptyList())
 
     /** Recently picked models (`model.id`), most recent first. */
     val recentModelIDs = SharedKey.fileStorage<List<String>>(FileDirectory.Documents, "recent-models.json", emptyList())
 
-    /** Sessions opened and not closed since, the last opened first, keyed as the pins are. */
-    val openSessionKeys = SharedKey.fileStorage<List<String>>(FileDirectory.Documents, "open-sessions.json", emptyList())
-
-    /** The drawer keeps opened sessions in an Open section. */
-    val sessionListShowsOpen = SharedKey.appStorage("session-list-shows-open", true)
+    /** Settings › Sessions › Open at Launch, per server (`persistenceID`); a server not in it opens [OpenAtLaunch.defaultBase]. */
+    val openAtLaunchChoices =
+        SharedKey.fileStorage<Map<String, OpenAtLaunch>>(FileDirectory.Documents, "open-at-launch.json", emptyMap())
 
     val sessionListGrouping = SharedKey.appStorage("session-list-grouping", SessionListGrouping.None)
-
-    /** The saved servers (by `persistenceID`) whose sessions the drawer leaves out while another is in use. */
-    val sessionListHiddenServerIDs = SharedKey.appStorage<Set<String>>("session-list-hidden-servers", emptySet())
+    val sessionListShowsTime = SharedKey.appStorage("session-list-shows-time", false)
+    val sessionListShowsProject = SharedKey.appStorage("session-list-shows-project", false)
+    val sessionListShowsCount = SharedKey.appStorage("session-list-shows-count", true)
+    val sessionListCollapsedSections = SharedKey.appStorage<Set<String>>("session-list-collapsed-sections", emptySet())
 
     /** Settings › Sessions › Start In: where a new session that names no folder starts. */
     val newSessionStart = SharedKey.appStorage("new-session-start", NewSessionStart.DefaultDirectory)
@@ -170,15 +166,60 @@ enum class NewSessionStart(@StringRes private val titleRes: Int) {
     val title: String get() = localized(titleRes)
 }
 
-/** How the drawer groups the sessions under Pinned and Open. */
+/** How the drawer groups sessions under Pinned. */
 @Serializable
 enum class SessionListGrouping(@StringRes private val titleRes: Int) {
     @SerialName("none") None(R.string.core_session_list_grouping_none_title),
-    @SerialName("date") Date(R.string.core_session_list_grouping_date_title),
+    @SerialName("status") Status(R.string.core_session_list_grouping_status_title),
     @SerialName("project") Project(R.string.core_session_list_grouping_project_title),
     ;
 
     val title: String get() = localized(titleRes)
+}
+
+/**
+ * What the app shows when it opens, or comes back after `HomeFeature.newSessionAfterAway`. Anything
+ * opened on the way in (a notification, a link) wins over every choice.
+ */
+@Serializable
+sealed interface OpenAtLaunch {
+    /** A new session after time away, and on a launch with nothing remembered. */
+    @Serializable @SerialName("newSession")
+    data object NewSession : OpenAtLaunch
+
+    /** The last viewed session, however long the app was away. */
+    @Serializable @SerialName("lastSession")
+    data object LastSession : OpenAtLaunch
+
+    /** The session chosen from its sheet. [unchecked] is what unchecking it, or the session going away, returns to. */
+    @Serializable @SerialName("session")
+    data class Session(val id: String, val unchecked: Base) : OpenAtLaunch
+
+    @Serializable
+    enum class Base {
+        @SerialName("newSession") NewSession,
+        @SerialName("lastSession") LastSession,
+        ;
+
+        val choice: OpenAtLaunch get() = if (this == NewSession) OpenAtLaunch.NewSession else OpenAtLaunch.LastSession
+    }
+
+    val sessionID: String? get() = (this as? Session)?.id
+
+    /** This choice without its session. */
+    val base: Base
+        get() = when (this) {
+            NewSession -> Base.NewSession
+            LastSession -> Base.LastSession
+            is Session -> unchecked
+        }
+
+    companion object {
+        /** What a server opens to until someone chooses. */
+        val defaultBase = Base.LastSession
+
+        fun resolve(serverID: String, choices: Map<String, OpenAtLaunch>): OpenAtLaunch = choices[serverID] ?: defaultBase.choice
+    }
 }
 
 /** ISO-8601 instants, for keys that store dates. */

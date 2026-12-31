@@ -69,7 +69,6 @@
     <string name="voice_notification_call_ended">Thirrja përfundoi</string>
     <string name="voice_notification_end">Mbyll</string>
     <!-- Call status caption -->
-    <string name="voice_status_connecting_via">Po lidhet përmes %1$s…</string>
     <string name="voice_status_weak_connection">Lidhje e dobët</string>
     <string name="voice_status_paused">Në pauzë</string>
     <string name="voice_status_needs_input">Pret përgjigjen tënde</string>
@@ -152,6 +151,8 @@
     <string name="voice_error_connection_setup">Lidhja zanore nuk u vendos dot.</string>
     <string name="voice_error_safety_filter">Një filtër sigurie e përfundoi thirrjen zanore.</string>
     <string name="voice_error_audio_reset">Sistemi e rivendosi audion. Nise sërish thirrjen.</string>
+    <string name="voice_error_call_start_failed">Thirrja zanore nuk u nis dot</string>
+    <string name="voice_error_call_continue_failed">Thirrja zanore nuk u vazhdua dot</string>
     <string name="voice_error_missing_phone_key">Shto tastin tënd API të %1$s te cilësimet për të përdorur zërin.</string>
 
     <!-- Voice accents -->

@@ -50,22 +50,27 @@
 
     <!-- Section headers, shortcut rows and list footer -->
     <string name="drawer_section_pinned">Pinned</string>
-    <string name="drawer_section_recents">Recents</string>
     <string name="drawer_section_pinned_folders">Pinned Folders</string>
     <string name="drawer_folder_pin">Pin Folder</string>
     <string name="drawer_folder_unpin">Unpin Folder</string>
-    <string name="drawer_folder_expanded_state">Expanded</string>
-    <string name="drawer_folder_collapsed_state">Collapsed</string>
-    <plurals name="drawer_folder_sessions">
-        <item quantity="one">%1$d session</item>
-        <item quantity="other">%1$d sessions</item>
+    <string name="drawer_section_recent">Recent</string>
+    <string name="drawer_section_unread">Unread</string>
+    <string name="drawer_section_running">Running</string>
+    <string name="drawer_section_projects">Projects</string>
+    <string name="drawer_section_collapsed_state">Collapsed</string>
+    <string name="drawer_section_expanded_state">Expanded</string>
+    <plurals name="drawer_show_more">
+        <item quantity="one">Show %1$d more</item>
+        <item quantity="other">Show %1$d more</item>
     </plurals>
-    <string name="drawer_section_open">Open</string>
-    <string name="drawer_section_today">Today</string>
-    <string name="drawer_section_older">Older</string>
-    <string name="drawer_show_all">Show All</string>
-    <string name="drawer_all_projects">All Projects</string>
     <string name="drawer_new_session_in_project">New Session in %1$s</string>
+    <string name="drawer_list_options">List options</string>
+    <string name="drawer_list_options_group_by">Group by</string>
+    <string name="drawer_list_options_show">Show</string>
+    <string name="drawer_list_options_time">Time</string>
+    <string name="drawer_list_options_project_subtitle">Hidden when grouped by project</string>
+    <string name="drawer_list_options_count">Session count</string>
+    <string name="drawer_list_options_count_subtitle">On collapsed sections</string>
     <plurals name="drawer_catch_up_session_count">
         <item quantity="one">%1$d session</item>
         <item quantity="other">%1$d sessions</item>
@@ -93,11 +98,6 @@
         <item quantity="other">Delete %1$d Sessions?</item>
     </plurals>
     <string name="drawer_delete_sessions_message">This removes them from the server for all clients.</string>
-
-    <!-- Inbox Sidebar -->
-    <string name="drawer_inbox_needs_input">Needs your input</string>
-    <string name="drawer_inbox_working">Working</string>
-    <string name="drawer_inbox_unread">Unread</string>
 
     <!-- Drawer button -->
     <string name="drawer_button_open_sessions_description">Open sessions</string>
@@ -156,6 +156,7 @@
         <item quantity="one">Couldn’t delete %1$d session</item>
         <item quantity="other">Couldn’t delete %1$d sessions</item>
     </plurals>
+    <string name="drawer_rename_session_error">Couldn’t rename “%1$s”</string>
     <string name="drawer_archive_error">Couldn’t archive “%1$s”</string>
     <plurals name="drawer_archive_sessions_error">
         <item quantity="one">Couldn’t archive %1$d session</item>

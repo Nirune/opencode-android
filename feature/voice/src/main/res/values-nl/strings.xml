@@ -69,7 +69,6 @@
     <string name="voice_notification_call_ended">Oproep beëindigd</string>
     <string name="voice_notification_end">Einde</string>
     <!-- Call status caption -->
-    <string name="voice_status_connecting_via">Verbinding maken via %1$s…</string>
     <string name="voice_status_weak_connection">Zwakke verbinding</string>
     <string name="voice_status_paused">Gepauzeerd</string>
     <string name="voice_status_needs_input">Je invoer is nodig</string>
@@ -152,6 +151,8 @@
     <string name="voice_error_connection_setup">De spraakverbinding kon niet worden opgezet.</string>
     <string name="voice_error_safety_filter">Een veiligheidsfilter heeft de spraakoproep beëindigd.</string>
     <string name="voice_error_audio_reset">Het systeem heeft de audio opnieuw ingesteld. Start de oproep opnieuw.</string>
+    <string name="voice_error_call_start_failed">Spraakoproep starten mislukt</string>
+    <string name="voice_error_call_continue_failed">Spraakoproep voortzetten mislukt</string>
     <string name="voice_error_missing_phone_key">Voeg je API-sleutel van %1$s toe in Instellingen om spraak te gebruiken.</string>
 
     <!-- Voice accents -->

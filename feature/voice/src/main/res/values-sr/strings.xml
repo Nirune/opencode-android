@@ -69,7 +69,6 @@
     <string name="voice_notification_call_ended">Позив је завршен</string>
     <string name="voice_notification_end">Заврши</string>
     <!-- Call status caption -->
-    <string name="voice_status_connecting_via">Повезивање преко %1$s…</string>
     <string name="voice_status_weak_connection">Слаба веза</string>
     <string name="voice_status_paused">Паузирано</string>
     <string name="voice_status_needs_input">Потребан је ваш унос</string>
@@ -154,6 +153,8 @@
     <string name="voice_error_connection_setup">Успостављање гласовне везе није успело.</string>
     <string name="voice_error_safety_filter">Безбедносни филтер је прекинуо гласовни позив.</string>
     <string name="voice_error_audio_reset">Систем је ресетовао аудио. Поново покрените позив.</string>
+    <string name="voice_error_call_start_failed">Није могуће покренути гласовни позив</string>
+    <string name="voice_error_call_continue_failed">Није могуће наставити гласовни позив</string>
     <string name="voice_error_missing_phone_key">Додајте свој %1$s API кључ у подешавањима да бисте користили глас.</string>
 
     <!-- Voice accents -->

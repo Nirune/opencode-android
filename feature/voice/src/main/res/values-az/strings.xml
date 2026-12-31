@@ -69,7 +69,6 @@
     <string name="voice_notification_call_ended">Zəng bitdi</string>
     <string name="voice_notification_end">Son</string>
     <!-- Call status caption -->
-    <string name="voice_status_connecting_via">%1$s vasitəsilə qoşulur…</string>
     <string name="voice_status_weak_connection">Zəif əlaqə</string>
     <string name="voice_status_paused">Fasilə verilib</string>
     <string name="voice_status_needs_input">Cavabınız lazımdır</string>
@@ -152,6 +151,8 @@
     <string name="voice_error_connection_setup">Səs əlaqəsini qurmaq mümkün olmadı.</string>
     <string name="voice_error_safety_filter">Təhlükəsizlik filtri səsli zəngi bitirdi.</string>
     <string name="voice_error_audio_reset">Səs sistem tərəfindən sıfırlandı. Zəngi yenidən başladın.</string>
+    <string name="voice_error_call_start_failed">Səsli zəngi başlatmaq mümkün olmadı</string>
+    <string name="voice_error_call_continue_failed">Səsli zəngi davam etdirmək mümkün olmadı</string>
     <string name="voice_error_missing_phone_key">Səsdən istifadə etmək üçün Tənzimləmələrdə %1$s API açarınızı əlavə edin.</string>
 
     <!-- Voice accents -->

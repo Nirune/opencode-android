@@ -8,12 +8,12 @@ import ai.opencode.feature.settings.whatsnew.WhatsNewEntry.Destination
 import ai.opencode.feature.settings.whatsnew.WhatsNewEntry.SettingsDestination
 import ai.opencode.feature.settings.whatsnew.WhatsNewShipped
 
-internal val WhatsNewShipped.inboxSidebarExperiment: WhatsNewEntry
+internal val WhatsNewShipped.openAtLaunch: WhatsNewEntry
     get() = smaller(
-        id = "inbox-sidebar-experiment",
-        day = "2026-10-27",
-        title = localized(R.string.settings_whatsnew_entry_inbox_sidebar_experiment_title),
-        symbol = "tray",
-        summary = localized(R.string.settings_whatsnew_entry_inbox_sidebar_experiment_summary),
-        tryIt = Destination.Open(SettingsDestination.Experiment("inbox-sidebar")),
+        id = "open-at-launch",
+        day = "2026-12-16",
+        title = localized(R.string.settings_sessions_open_at_launch),
+        symbol = "arrow.up.forward.app",
+        summary = localized(R.string.settings_whatsnew_entry_open_at_launch_summary),
+        tryIt = Destination.Open(SettingsDestination.Sessions),
     )

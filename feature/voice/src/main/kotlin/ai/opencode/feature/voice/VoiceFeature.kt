@@ -131,6 +131,8 @@ class VoiceFeature : Reducer<VoiceFeature.State, VoiceFeature.Action> {
          * one isn't a move.
          */
         val pendingModel: OpenCodeModelRef? = null,
+        /** The agent it applies first, the same way: the screen's waiting pick, null with Agent Selection off. */
+        val pendingAgent: String? = null,
         /** The route locked in when the call starts: its engine and provider are what the call runs on. */
         val activeRoute: VoiceRoute = VoiceRoute.PhoneKey(VoiceEngine.gptLive),
         /** Whether [supportServer] supports `POST /api/experimental/voice/session`. */
@@ -354,6 +356,9 @@ class VoiceFeature : Reducer<VoiceFeature.State, VoiceFeature.Action> {
 
         /** Read by `create_session`: the level last picked for each model. */
         val modelVariants: Map<String, String> get() = shared(SharedKeys.modelVariants).value
+
+        /** Read by `create_session`: the models last picked by hand. */
+        val recentModelIDs: List<String> get() = shared(SharedKeys.recentModelIDs).value
         val transcripts: Map<String, VoiceTranscriptRecord> get() = shared(VoiceSharedKeys.voiceTranscripts).value
 
         /** Null on a draft, which has nothing to remember yet. */
@@ -460,8 +465,15 @@ class VoiceFeature : Reducer<VoiceFeature.State, VoiceFeature.Action> {
         }
 
         private fun leave(title: String, reason: String?, at: Instant): State {
-            // Another session's screen has its own page, if any.
-            val next = copy(moveReason = reason, adoptedDraftSessionID = null, draftSessionID = null, viewing = null, targetNeedsInput = false)
+            // Another session's screen has its own page and agent pick, if any.
+            val next = copy(
+                moveReason = reason,
+                adoptedDraftSessionID = null,
+                draftSessionID = null,
+                viewing = null,
+                pendingAgent = null,
+                targetNeedsInput = false,
+            )
             next.transcriptKey?.let { key ->
                 // The next call there picks up from here.
                 val lines = next.tail.lines
@@ -555,7 +567,7 @@ class VoiceFeature : Reducer<VoiceFeature.State, VoiceFeature.Action> {
 
         val statusText: String
             get() = when (val phase = phase) {
-                Phase.Connecting -> callPlace?.let { localized(R.string.voice_status_connecting_via, it.name) } ?: localized(R.string.voice_notification_connecting)
+                Phase.Connecting -> localized(R.string.voice_notification_connecting)
                 Phase.Live -> when {
                     isReconnecting -> localized(R.string.voice_notification_reconnecting)
                     isConnectionPoor -> localized(R.string.voice_status_weak_connection)
@@ -570,6 +582,10 @@ class VoiceFeature : Reducer<VoiceFeature.State, VoiceFeature.Action> {
                 Phase.Dropped -> localized(R.string.voice_notification_call_ended)
                 is Phase.Failed -> voiceFailureDisplayText(phase.message)
             }
+
+        /** The session screen says “Reconnecting…” above the composer; a lost call keeps its card. */
+        val showsReconnecting: Boolean
+            get() = isReconnecting && (phase == Phase.Live || phase is Phase.EndingAfterGoodbye)
 
         companion object {
             /** The title a call names an untitled session by; it also goes to the voice agent, so it stays English. */
@@ -704,6 +720,9 @@ class VoiceFeature : Reducer<VoiceFeature.State, VoiceFeature.Action> {
         /** The server brokering the call, named as it connects (null on this phone). */
         data class CallPlaceChanged(val place: VoiceCallPlace?) : Action
 
+        /** A starting call asked its broker's voice models, at [VoiceModelsCache.epoch] `asked`. */
+        data class CallModelsLoaded(val serverID: String, val asked: Int, val answer: ServerVoiceModelsAnswer) : Action
+
         /** Automatic moved the call to another server (null: the session's own). */
         data class CallBrokerMoved(val server: OpenCodeServer?, val place: VoiceCallPlace?) : Action
 
@@ -770,6 +789,12 @@ class VoiceFeature : Reducer<VoiceFeature.State, VoiceFeature.Action> {
 
         /** The session's model is picked but not set: it waits for the next send. */
         data class PickWaiting(val sessionID: String, val model: OpenCodeModelRef) : DelegateAction
+
+        /** A request applied the screen's waiting agent (`pendingAgent`). */
+        data class AgentApplied(val sessionID: String, val agent: String) : DelegateAction
+
+        /** A session the delegator created couldn't take the draft's agent: it waits there for the next send. */
+        data class AgentWaiting(val sessionID: String, val agent: String) : DelegateAction
         data object Ended : DelegateAction
     }
 
@@ -857,6 +882,11 @@ class VoiceFeature : Reducer<VoiceFeature.State, VoiceFeature.Action> {
             }
 
             is Action.CallPlaceChanged -> Reduced(state.copy(callPlace = action.place))
+
+            is Action.CallModelsLoaded -> {
+                VoiceModelsCache.record(action.answer, action.serverID, action.asked)
+                Reduced(state)
+            }
 
             is Action.FailureFixTapped -> when (action.fix) {
                 VoiceCallFix.setUpOnIPhone -> Reduced(

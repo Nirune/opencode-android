@@ -8,6 +8,7 @@ import ai.opencode.core.sharing.SharedKey
 import ai.opencode.feature.composer.ComposerPersistence
 import ai.opencode.feature.composer.UnsentDraft
 import ai.opencode.core.sharing.SharedKeys
+import ai.opencode.core.sharing.OpenAtLaunch
 import ai.opencode.core.sharing.shared
 import ai.opencode.feature.media.BrowserFeature
 import ai.opencode.feature.session.DrawerBadge
@@ -58,17 +59,6 @@ private fun <T> HomeFeature.State.writingThrough(
 internal fun HomeFeature.State.updatingPinnedSessionKeys(transform: (List<String>) -> List<String>): HomeFeature.State =
     writingThrough(SharedKeys.pinnedSessionKeys, pinnedSessionKeys, transform) { copy(pinnedSessionKeys = it) }
 
-internal fun HomeFeature.State.updatingOpenSessionKeys(transform: (List<String>) -> List<String>): HomeFeature.State =
-    writingThrough(SharedKeys.openSessionKeys, openSessionKeys, transform) { copy(openSessionKeys = it) }
-
-/** Session List Options: an opened session joins the top of Open; one already there keeps its place. */
-internal fun HomeFeature.State.notingSessionOpened(session: OpenCodeSession): HomeFeature.State {
-    if (session.parentID != null || !dependency(ExperimentalFeatures)(ExperimentalFeature.sessionList)) return this
-    if (!shared(SharedKeys.sessionListShowsOpen).value) return this
-    val key = sessionKey(session.id)
-    return updatingOpenSessionKeys { if (key in it) it else listOf(key) + it }
-}
-
 /** `$lastViewedSessionIDs.withLock { … }`. */
 internal fun HomeFeature.State.updatingLastViewedSessionIDs(transform: (Map<String, String>) -> Map<String, String>): HomeFeature.State =
     if (isWindowLocal) copy(lastViewedSessionIDs = transform(lastViewedSessionIDs))
@@ -89,6 +79,10 @@ internal fun HomeFeature.State.updatingSessionSeenWatermarks(transform: (Session
 
 internal fun HomeFeature.State.updatingMutedSessionKeys(transform: (Set<String>) -> Set<String>): HomeFeature.State =
     writingThrough(SharedKeys.mutedSessionKeys, mutedSessionKeys, transform) { copy(mutedSessionKeys = it) }
+
+/** `$openAtLaunchChoices.withLock { … }`. */
+internal fun HomeFeature.State.updatingOpenAtLaunchChoices(transform: (Map<String, OpenAtLaunch>) -> Map<String, OpenAtLaunch>): HomeFeature.State =
+    writingThrough(SharedKeys.openAtLaunchChoices, openAtLaunchChoices, transform) { copy(openAtLaunchChoices = it) }
 
 /** `$hiddenSessionKeys.withLock { … }`. */
 internal fun HomeFeature.State.updatingHiddenSessionKeys(transform: (Set<String>) -> Set<String>): HomeFeature.State =
@@ -634,15 +628,17 @@ fun HomeFeature.State.purgingSession(sessionID: String): HomeFeature.State {
     ServerSharedKeys.cachedTranscriptSnapshots().update { it.removeEntry(serverID, sessionID) }
     // The deleted session's saved draft goes too.
     dependency(ComposerPersistence).removeSession(serverID, sessionID)
+    val agentModels = shared(ServerSharedKeys.sessionAgentModels)
+    if (sessionID in agentModels.value) agentModels.update { it - sessionID }
     val key = sessionKey(sessionID)
     s = s.updatingPinnedSessionKeys { keys -> keys.filterNot { it == key } }
-        .updatingOpenSessionKeys { keys -> keys.filterNot { it == key } }
         .updatingSessionReadDates { it - key }
         .clearingSeenWatermark(sessionID)
         .updatingManuallyUnreadSessionKeys { it - key }
         .updatingMutedSessionKeys { it - key }
         .updatingHiddenSessionKeys { it - key }
     if (s.lastViewedSessionIDs[serverID] == sessionID) s = s.updatingLastViewedSessionIDs { it - serverID }
+    if (s.isOpenAtLaunch(sessionID)) s = s.settingOpenAtLaunch(s.openAtLaunch.base.choice)
     return s
 }
 

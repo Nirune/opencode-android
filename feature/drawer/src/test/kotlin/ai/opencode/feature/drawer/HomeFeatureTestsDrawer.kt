@@ -88,72 +88,29 @@ class HomeFeatureTestsDrawer {
     }
 
     @Test
-    fun openedSessionsJoinOpenUntilClosed() = homeTest { h ->
-        val first = session("first", "First", date(20))
-        val second = session("second", "Second", date(10))
-        val store = h.store(h.state { HomeFeature.State(server, snapshot(listOf(first, second))) }) {
-            this[Clock] = ImmediateClock()
-            this[ExperimentalFeatures] = ExperimentalFeatures.enabling(setOf(ExperimentalFeature.sessionList))
-            this[OpenCodeClient] = OpenCodeClient.testValue.copy(
-                homeAttention = { _, _, _ -> emptySet() },
-                getSession = { _, id -> if (id == first.id) first else second },
-                transcript = { _, _, _ -> emptyList() },
-                viewSession = { _, _, _ -> },
-            )
-        }
+    fun sessionListOptionsAndFoldsPersist() = homeTest { h ->
+        val store = h.store(h.state { HomeFeature.State(server, snapshot(emptyList())) })
         store.exhaustive = false
 
-        store.send(Action.SessionTapped(second.id))
-        store.send(Action.SessionTapped(first.id))
-        assertEquals("the last one opened leads", listOf(key(first.id), key(second.id)), store.state.openSessionKeys)
-        store.send(Action.SessionTapped(second.id))
-        assertEquals("an open session keeps its place", listOf(key(first.id), key(second.id)), store.state.openSessionKeys)
-        assertEquals("a relaunch reads the same file", store.state.openSessionKeys, h.shared(SharedKeys.openSessionKeys))
+        assertEquals(ai.opencode.core.sharing.SessionListGrouping.None, h.shared(SharedKeys.sessionListGrouping))
+        assertFalse(h.shared(SharedKeys.sessionListShowsTime))
+        assertFalse(h.shared(SharedKeys.sessionListShowsProject))
+        assertTrue(h.shared(SharedKeys.sessionListShowsCount))
 
-        store.send(Action.OpenSessionClosed(second.id, server))
-        assertEquals(listOf(key(first.id)), store.state.openSessionKeys)
-        h.state { store.state.purgingSession(first.id) }
-        assertTrue("deleting a session forgets that it was open", h.shared(SharedKeys.openSessionKeys).isEmpty())
-        h.skipInFlightEffects()
-    }
+        store.send(Action.SessionListGroupingChanged(ai.opencode.core.sharing.SessionListGrouping.Status))
+        store.send(Action.SessionListShowsTimeChanged(true))
+        store.send(Action.SessionListShowsProjectChanged(true))
+        store.send(Action.SessionListShowsCountChanged(false))
+        store.send(Action.SessionListSectionToggled("needs"))
 
-    @Test
-    fun otherServersSessionsAreReadForTheSessionList() = homeTest { h ->
-        val theirs = session("theirs", "Theirs", date(10))
-        h.setShared(ServerSharedKeys.savedServers, listOf(server, otherServer))
-        var reads = 0
-        val store = h.store(h.state { HomeFeature.State(server, snapshot(listOf(session("mine", "Mine", date(20))))) }) {
-            this[ExperimentalFeatures] = ExperimentalFeatures.enabling(setOf(ExperimentalFeature.sessionList))
-            this[OpenCodeClient] = OpenCodeClient.testValue.copy(
-                homeSnapshot = { asked ->
-                    assertEquals(otherServer, asked)
-                    reads += 1
-                    snapshot(listOf(theirs))
-                },
-                transcript = { _, _, _ -> emptyList() },
-            )
-        }
-        store.exhaustive = false
+        assertEquals(ai.opencode.core.sharing.SessionListGrouping.Status, h.shared(SharedKeys.sessionListGrouping))
+        assertTrue(h.shared(SharedKeys.sessionListShowsTime))
+        assertTrue(h.shared(SharedKeys.sessionListShowsProject))
+        assertFalse(h.shared(SharedKeys.sessionListShowsCount))
+        assertEquals(setOf("needs"), h.shared(SharedKeys.sessionListCollapsedSections))
 
-        h.setShared(SharedKeys.sessionListHiddenServerIDs, setOf(otherServer.persistenceID))
-        store.send(Action.SessionDrawerArrived(isOpen = true))
-        settle()
-        assertEquals("a server switched off isn't read", 0, reads)
-
-        h.setShared(SharedKeys.sessionListHiddenServerIDs, emptySet())
-        store.send(Action.SessionDrawerArrived(isOpen = true))
-        store.receive(Action.OtherServerSnapshotLoaded::class)
-        assertEquals(listOf(theirs), h.shared(ServerSharedKeys.cachedHomeSnapshots)[otherServer.persistenceID]?.snapshot?.sessions)
-
-        h.setShared(ServerSharedKeys.cachedHomeSnapshots, emptyMap())
-        store.send(Action.SessionDrawerArrived(isOpen = true))
-        settle()
-        assertEquals("a server just asked isn't asked again", 1, reads)
-
-        h.setShared(ServerSharedKeys.savedServers, listOf(server))
-        store.send(Action.OtherServerSnapshotLoaded(otherServer, snapshot(listOf(theirs))))
-        assertEquals("a removed server's late answer isn't kept", null, h.shared(ServerSharedKeys.cachedHomeSnapshots)[otherServer.persistenceID])
-        h.skipInFlightEffects()
+        store.send(Action.SessionListSectionToggled("needs"))
+        assertTrue(h.shared(SharedKeys.sessionListCollapsedSections).isEmpty())
     }
 
     @Test
@@ -574,6 +531,58 @@ class HomeFeatureTestsDrawer {
         assertEquals(listOf(key), store.state.pinnedSessionKeys)
         assertEquals(session.id, store.state.lastViewedSessionIDs[server.persistenceID])
         assertEquals(session.updatedAt, store.state.sessionReadDates[key])
+        clock.advance(5.seconds)
+        store.receive(Action.ClearDeletionError) { it.copy(deletionError = null) }
+        store.finish()
+    }
+
+    @Test
+    fun renamingFromTheDrawerRenamesOnTheServerAndReportsAFailure() = homeTest { h ->
+        val session = session("ses_rename", "Old title", date(20))
+        val state = h.state { HomeFeature.State(server, snapshot(listOf(session))) }
+        val clock = TestClock()
+        val renames = LockIsolated<List<String>>(emptyList())
+        val hapticsLog = LockIsolated<List<Haptic>>(emptyList())
+        var fails = false
+        val store = h.store(state) {
+            this[Clock] = clock
+            this[HapticsClient] = HapticsClient(play = { hapticsLog.append(it) })
+            this[OpenCodeClient] = OpenCodeClient.testValue.copy(
+                renameSession = { _, _, title ->
+                    renames.append(title)
+                    if (fails) throw OpenCodeClientError("Offline")
+                },
+            )
+        }
+        store.exhaustive = false
+
+        store.send(Action.RenameSessionTapped(session.id)) { it.copy(pendingRename = session, renameDraft = "Old title") }
+        assertTrue(store.state.presentsOverHome)
+        // Unchanged and blank titles send nothing.
+        store.send(Action.RenameSessionSubmitted) { it.copy(pendingRename = null) }
+        store.send(Action.RenameSessionTapped(session.id))
+        store.send(Action.RenameDraftChanged("   "))
+        store.send(Action.RenameSessionSubmitted)
+        assertEquals(emptyList<String>(), renames.value)
+        assertEquals(emptyList<Haptic>(), hapticsLog.value)
+
+        store.send(Action.RenameSessionTapped(session.id))
+        store.send(Action.RenameDraftChanged("  New title "))
+        store.send(Action.RenameSessionSubmitted)
+        store.receive(Action.RenameSessionResponse::class)
+        assertEquals(listOf("New title"), renames.value)
+        assertEquals("New title", store.state.sessions.single().title)
+        assertNull(store.state.deletionError)
+
+        fails = true
+        store.send(Action.RenameSessionTapped(session.id))
+        store.send(Action.RenameDraftChanged("Newer title"))
+        store.send(Action.RenameSessionSubmitted)
+        store.receive(Action.RenameSessionResponse::class)
+        assertEquals("New title", store.state.sessions.single().title)
+        assertEquals("Couldn’t rename “New title”", store.state.deletionError?.title)
+        assertEquals("Offline", store.state.deletionError?.detail)
+        assertEquals(listOf(Haptic.tap, Haptic.tap, Haptic.error), hapticsLog.value)
         clock.advance(5.seconds)
         store.receive(Action.ClearDeletionError) { it.copy(deletionError = null) }
         store.finish()
